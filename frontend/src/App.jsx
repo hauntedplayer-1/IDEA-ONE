@@ -1,62 +1,98 @@
-function App() {
+import { useState, Suspense, lazy } from "react";
+import { Spinner } from "./components/tools/ui";
+
+// Lazy-load heavy tool components for faster initial render
+const KanbanBoard      = lazy(() => import("./components/tools/KanbanBoard"));
+const TimeBlocker      = lazy(() => import("./components/tools/TimeBlocker"));
+const EisenhowerMatrix = lazy(() => import("./components/tools/EisenhowerMatrix"));
+const DiaryEditor      = lazy(() => import("./components/tools/DiaryEditor"));
+
+// ─── Tab definitions ─────────────────────────────────────────
+const TABS = [
+  { id: "kanban",      label: "Kanban",      icon: "🗂️",  component: KanbanBoard },
+  { id: "timeblocks",  label: "Timeline",    icon: "⏱️",  component: TimeBlocker },
+  { id: "eisenhower",  label: "Eisenhower",  icon: "⚖️",  component: EisenhowerMatrix },
+  { id: "diary",       label: "Diary",       icon: "📓",  component: DiaryEditor },
+];
+
+// ─── Top navigation bar ───────────────────────────────────────
+function NavBar({ activeTab, onTabChange }) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-idea-bg text-idea-text font-sans">
-      {/* ── Logo / Title ─────────────────────────── */}
-      <div className="flex flex-col items-center gap-4 text-center px-6">
-        <div className="w-16 h-16 rounded-2xl bg-idea-accent flex items-center justify-center shadow-lg shadow-idea-accent/30">
-          <span className="text-3xl font-bold text-white">I</span>
+    <header className="sticky top-0 z-20 border-b border-idea-muted/40 bg-idea-bg/80 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-6 flex items-center h-14 gap-6">
+        {/* Logo */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-idea-accent flex items-center justify-center shadow-sm shadow-idea-accent/40">
+            <span className="text-sm font-bold text-white">I</span>
+          </div>
+          <span className="font-bold text-idea-text tracking-tight">
+            Idea<span className="text-idea-accent">-One</span>
+          </span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-idea-surface border border-idea-muted text-idea-muted font-mono">
+            Study Env
+          </span>
         </div>
 
-        <h1 className="text-5xl font-bold tracking-tight">
-          Idea
-          <span className="text-idea-accent">-One</span>
-        </h1>
-
-        <p className="text-idea-subtext text-lg max-w-md leading-relaxed">
-          Your intelligent study environment — focus tools, AI assistant, and
-          deep-work space, all in one place.
-        </p>
-
-        {/* ── Status Badge ─────────────────────────── */}
-        <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-idea-surface border border-idea-muted text-sm text-idea-subtext">
-          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          Frontend connected · Backend running on{" "}
-          <code className="text-idea-accent font-mono">:5000</code>
-        </div>
-      </div>
-
-      {/* ── Engine Roadmap ───────────────────────────── */}
-      <div className="mt-16 grid grid-cols-3 gap-4 px-8 w-full max-w-2xl">
-        {[
-          { label: "Study Environment", status: "MVP", active: true },
-          { label: "Campus Web", status: "Planned", active: false },
-          { label: "Unacademy", status: "Planned", active: false },
-        ].map(({ label, status, active }) => (
-          <div
-            key={label}
-            className={`rounded-xl p-4 border text-center transition-all ${
-              active
-                ? "bg-idea-surface border-idea-accent/50 shadow-md shadow-idea-accent/10"
-                : "bg-idea-surface/50 border-idea-muted/40 opacity-50"
-            }`}
-          >
-            <p className="text-sm font-semibold text-idea-text">{label}</p>
-            <p
-              className={`text-xs mt-1 font-medium ${
-                active ? "text-idea-accent" : "text-idea-subtext"
+        {/* Tabs */}
+        <nav className="flex items-center gap-1 ml-4">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              id={`tab-${tab.id}`}
+              onClick={() => onTabChange(tab.id)}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                activeTab === tab.id
+                  ? "bg-idea-accent/15 text-idea-accent"
+                  : "text-idea-subtext hover:text-idea-text hover:bg-idea-surface"
               }`}
             >
-              {status}
-            </p>
-          </div>
-        ))}
-      </div>
+              <span className="text-base leading-none">{tab.icon}</span>
+              {tab.label}
+            </button>
+          ))}
+        </nav>
 
-      <p className="mt-12 text-idea-muted text-xs">
-        Built with MERN · Powered by Antigravity AI
-      </p>
-    </div>
+        {/* Right side badge */}
+        <div className="ml-auto flex items-center gap-1.5 text-[10px] text-idea-muted">
+          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+          API :5000
+        </div>
+      </div>
+    </header>
   );
 }
 
-export default App;
+// ─── Tool panel shell ─────────────────────────────────────────
+function ToolPanel({ tab }) {
+  const Component = tab.component;
+  return (
+    <section className="max-w-7xl mx-auto px-6 py-6 space-y-4">
+      {/* Panel header */}
+      <div className="flex items-center gap-3 mb-6">
+        <span className="text-2xl">{tab.icon}</span>
+        <div>
+          <h1 className="text-xl font-bold text-idea-text">{tab.label}</h1>
+          <p className="text-idea-subtext text-xs">{tab.description}</p>
+        </div>
+      </div>
+      <Suspense fallback={<Spinner />}>
+        <Component />
+      </Suspense>
+    </section>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────
+export default function App() {
+  const [activeTab, setActiveTab] = useState("kanban");
+  const currentTab = TABS.find(t => t.id === activeTab);
+
+  return (
+    <div className="min-h-screen bg-idea-bg font-sans">
+      <NavBar activeTab={activeTab} onTabChange={setActiveTab} />
+      <main>
+        <ToolPanel key={activeTab} tab={currentTab} />
+      </main>
+    </div>
+  );
+}

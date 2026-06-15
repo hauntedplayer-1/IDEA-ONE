@@ -1,25 +1,84 @@
+/* ── Google Fonts ─────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
 /* ── Tailwind Base Layers ──────────────────────────────────── */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ── Google Fonts ─────────────────────────────────────────── */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
-
-/* ── CSS Custom Properties ────────────────────────────────── */
+/* ── Theme Tokens (default: Lofi Cafe) ────────────────────── */
 :root {
-  /* Study Environment colour tokens — mirrors tailwind.config.js */
-  --idea-bg:      #0d0f1a;
-  --idea-surface: #161827;
-  --idea-accent:  #7c6af7;
-  --idea-muted:   #3b3d52;
-  --idea-text:    #e2e4f0;
-  --idea-subtext: #9092aa;
+  --theme-bg: #1f1a14;
+  --theme-surface: #2d261e;
+  --theme-border: #4a3f32;
+  --theme-text: #f5ebe0;
+  --theme-subtext: #c4b5a5;
+  --theme-muted: #6b5d4d;
+  --theme-accent: #d97706;
+  --theme-accent-fg: #fffbeb;
+  --theme-glow: 0 0 20px rgb(217 119 6 / 0.2);
+  --theme-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.35);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Lofi Cafe ─────────────────────────────────────────────── */
+[data-theme='lofi-cafe'] {
+  --theme-bg: #1f1a14;
+  --theme-surface: #2d261e;
+  --theme-border: #4a3f32;
+  --theme-text: #f5ebe0;
+  --theme-subtext: #c4b5a5;
+  --theme-muted: #6b5d4d;
+  --theme-accent: #d97706;
+  --theme-accent-fg: #fffbeb;
+  --theme-glow: 0 0 20px rgb(217 119 6 / 0.25);
+  --theme-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.35);
+}
+
+/* ── Cyberpunk ─────────────────────────────────────────────── */
+[data-theme='cyberpunk'] {
+  --theme-bg: #0a0514;
+  --theme-surface: #140a24;
+  --theme-border: #3b1f6e;
+  --theme-text: #e8f4ff;
+  --theme-subtext: #a78bfa;
+  --theme-muted: #5b3d8f;
+  --theme-accent: #00f0ff;
+  --theme-accent-fg: #0a0514;
+  --theme-glow: 0 0 24px rgb(0 240 255 / 0.35);
+  --theme-shadow-lg: 0 16px 48px rgb(191 0 255 / 0.15);
+}
+
+/* ── Minimalist Zen ────────────────────────────────────────── */
+[data-theme='minimalist-zen'] {
+  --theme-bg: #f7f7f5;
+  --theme-surface: #ffffff;
+  --theme-border: #e5e5e0;
+  --theme-text: #2d2d2a;
+  --theme-subtext: #6b6b66;
+  --theme-muted: #b8b8b2;
+  --theme-accent: #525252;
+  --theme-accent-fg: #ffffff;
+  --theme-glow: 0 0 0 1px rgb(82 82 82 / 0.08);
+  --theme-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.06);
+}
+
+/* ── Space Nebula ──────────────────────────────────────────── */
+[data-theme='space-nebula'] {
+  --theme-bg: #0b1120;
+  --theme-surface: #131c33;
+  --theme-border: #2a3a6b;
+  --theme-text: #e8e4f8;
+  --theme-subtext: #9d8ec7;
+  --theme-muted: #4a5a8a;
+  --theme-accent: #9d4edd;
+  --theme-accent-fg: #f8f4ff;
+  --theme-glow: 0 0 28px rgb(157 78 221 / 0.3);
+  --theme-shadow-lg: 0 16px 48px rgb(11 17 32 / 0.6);
 }
 
 /* ── Global Reset / Base ──────────────────────────────────── */
@@ -38,23 +97,48 @@ body,
   width: 100%;
 }
 
+html {
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
 body {
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
-  background-color: var(--idea-bg);
-  color: var(--idea-text);
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+/* Smooth theme transitions on themed surfaces */
+[class*='bg-theme-'],
+[class*='text-theme-'],
+[class*='border-theme-'],
+[class*='shadow-theme-'] {
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
 }
 
 /* ── Scrollbar Styling ─────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
 }
+
 ::-webkit-scrollbar-track {
-  background: var(--idea-surface);
+  background: var(--theme-surface);
 }
+
 ::-webkit-scrollbar-thumb {
-  background: var(--idea-muted);
+  background: var(--theme-muted);
   border-radius: 3px;
+  transition: background-color 300ms ease;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--idea-accent);
+  background: var(--theme-accent);
 }

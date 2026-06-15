@@ -1,0 +1,73 @@
+const express         = require("express");
+const router          = express.Router();
+const EisenhowerTask  = require("../../models/EisenhowerTask");
+
+// ─── GET all tasks (optionally filter by quadrant) ────────────
+// GET /api/study/eisenhower?quadrant=q1
+router.get("/", async (req, res, next) => {
+  try {
+    const filter = {};
+    if (req.query.quadrant) filter.quadrant = req.query.quadrant;
+    if (req.query.completed !== undefined) filter.completed = req.query.completed === "true";
+
+    const tasks = await EisenhowerTask.find(filter).sort({ createdAt: -1 });
+    res.json({ success: true, data: tasks });
+  } catch (err) { next(err); }
+});
+
+// ─── GET single task ──────────────────────────────────────────
+// GET /api/study/eisenhower/:id
+router.get("/:id", async (req, res, next) => {
+  try {
+    const task = await EisenhowerTask.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found" });
+    res.json({ success: true, data: task });
+  } catch (err) { next(err); }
+});
+
+// ─── CREATE task ──────────────────────────────────────────────
+// POST /api/study/eisenhower
+router.post("/", async (req, res, next) => {
+  try {
+    const task = await EisenhowerTask.create(req.body);
+    res.status(201).json({ success: true, data: task });
+  } catch (err) { next(err); }
+});
+
+// ─── UPDATE task (title, quadrant, dueDate, etc.) ─────────────
+// PATCH /api/study/eisenhower/:id
+router.patch("/:id", async (req, res, next) => {
+  try {
+    const task = await EisenhowerTask.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!task) return res.status(404).json({ success: false, message: "Task not found" });
+    res.json({ success: true, data: task });
+  } catch (err) { next(err); }
+});
+
+// ─── TOGGLE completion ────────────────────────────────────────
+// PATCH /api/study/eisenhower/:id/toggle
+router.patch("/:id/toggle", async (req, res, next) => {
+  try {
+    const task = await EisenhowerTask.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found" });
+    task.completed = !task.completed;
+    await task.save();
+    res.json({ success: true, data: task });
+  } catch (err) { next(err); }
+});
+
+// ─── DELETE task ──────────────────────────────────────────────
+// DELETE /api/study/eisenhower/:id
+router.delete("/:id", async (req, res, next) => {
+  try {
+    const task = await EisenhowerTask.findByIdAndDelete(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found" });
+    res.json({ success: true, message: "Task deleted" });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;
