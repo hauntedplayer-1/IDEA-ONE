@@ -1,0 +1,8 @@
+# Shared UI components for the Study Environment.
+# Examples to be added:
+#   Timer.jsx          — Pomodoro / focus timer
+#   KanbanBoard.jsx    — Drag-and-drop task board
+#   Flashcard.jsx      — Spaced repetition card
+#   MindMap.jsx        — Interactive mind map canvas
+#   ChatBot.jsx        — AI chatbot panel
+#   PdfViewer.jsx      — In-app PDF reader

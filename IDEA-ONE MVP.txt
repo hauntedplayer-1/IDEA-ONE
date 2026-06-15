@@ -1,0 +1,67 @@
+										IDEA-ONE MVP
+
+
+
+			Study Enviornment 
+
+
+
+	- 	Minimalist Spatial Design
+
+	-	Intelligent Focus Tools
+
+	-	Active Learning Tools
+
+	-	Progress & Energy Tracking
+
+	-	Kanban Boards
+
+	-	Time-Blocked Timelines
+
+	-	Eisenhower Matrix
+
+	-	Spaced Repetition Decks
+	
+	-	mind maps
+
+	-	roadmaps
+
+	-	checklists
+
+	-	AI to solve doubts and create the maps (a site's own chatbot)
+		
+	- 	personal diary
+
+	-	pdf viewer space
+								3 parts of the software 
+
+1. the study environment 
+this part consists of the ideal digital environment for an indivisual to focus using timers lofi music also making it attractive using interactive
+themes and aesthetics and combinations of different vibes. it should be easy to use and understand and should make the studies more interesting and efficient. 
+the ai should have the capabilities to read the text from the open pdf file and generate responses accordingly. also be able to respond to image inputs or file inputs.
+AI should be open source and completely free to use
+all the tools should function efficiently and the ui should be very smooth... 
+the website should be compatible only with laptop ( for the prototype... later we will make it compatible with android devices as well and get a domain such as vercel for deployment )
+tech stack to be used - mern 
+version control - git
+ai for development - antigravity
+ai chatbot integrated inside the application - any free ai software recommended by the architects (gemini and antigravity)
+
+
+
+2. the campus web 
+this part is yet not configured
+vision - to make a site where students can log into the accounts using their college email/pass and access their internal marks, attendance details, grade point average, semester wise gpa and everything related to their scores in the progressing semester.
+a plan and enhancements in the idea are yet to be made
+
+
+3. unacademy 
+this part is the third and the final part where the vision is to let the seniors conduct online classes for the masses and promote their sessions... 
+classes can be about specific topics from a chapter or an orientation for the new semester or something they might want to communicate to the juniors
+a plan, enhancements and amendments in this idea are yet to be made
+
+
+
+								What does the miniature viable product include
+the base mvp includes only the part 1 of the whole project that is the study environment. but the folder has to be flexible enough to allow changes in the long term. pivoting is optional and completely expected. 
+

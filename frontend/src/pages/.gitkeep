@@ -1,0 +1,5 @@
+# Page-level route components.
+# Examples to be added:
+#   StudyRoom.jsx      — Main focus environment
+#   Dashboard.jsx      — User overview / stats
+#   Onboarding.jsx     — First-run setup wizard
