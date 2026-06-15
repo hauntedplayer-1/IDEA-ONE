@@ -13,6 +13,14 @@ export default {
         'theme-muted': 'var(--theme-muted)',
         'theme-accent': 'var(--theme-accent)',
         'theme-accent-fg': 'var(--theme-accent-fg)',
+        // Legacy aliases used by study tools
+        'idea-bg': 'var(--theme-bg)',
+        'idea-surface': 'var(--theme-surface)',
+        'idea-border': 'var(--theme-border)',
+        'idea-text': 'var(--theme-text)',
+        'idea-subtext': 'var(--theme-subtext)',
+        'idea-muted': 'var(--theme-muted)',
+        'idea-accent': 'var(--theme-accent)',
       },
       boxShadow: {
         'theme-glow': 'var(--theme-glow)',

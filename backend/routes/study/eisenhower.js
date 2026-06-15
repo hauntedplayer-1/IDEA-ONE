@@ -29,7 +29,23 @@ router.get("/:id", async (req, res, next) => {
 // POST /api/study/eisenhower
 router.post("/", async (req, res, next) => {
   try {
-    const task = await EisenhowerTask.create(req.body);
+    const { title, description, quadrant, dueDate, priority, completed } = req.body;
+
+    if (!title?.trim()) {
+      return res.status(400).json({ success: false, message: "title is required" });
+    }
+    if (!["q1", "q2", "q3", "q4"].includes(quadrant)) {
+      return res.status(400).json({ success: false, message: "quadrant must be q1, q2, q3, or q4" });
+    }
+
+    const task = await EisenhowerTask.create({
+      title: title.trim(),
+      description: description?.trim() || "",
+      quadrant,
+      ...(dueDate ? { dueDate } : {}),
+      ...(priority ? { priority } : {}),
+      ...(completed !== undefined ? { completed: Boolean(completed) } : {}),
+    });
     res.status(201).json({ success: true, data: task });
   } catch (err) { next(err); }
 });
@@ -38,9 +54,22 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/study/eisenhower/:id
 router.patch("/:id", async (req, res, next) => {
   try {
+    const allowed = ["title", "description", "quadrant", "dueDate", "priority", "completed"];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) {
+        updates[key] = key === "title" || key === "description"
+          ? String(req.body[key]).trim()
+          : req.body[key];
+      }
+    }
+    if (updates.title === "") {
+      return res.status(400).json({ success: false, message: "title cannot be empty" });
+    }
+
     const task = await EisenhowerTask.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true, runValidators: true }
     );
     if (!task) return res.status(404).json({ success: false, message: "Task not found" });

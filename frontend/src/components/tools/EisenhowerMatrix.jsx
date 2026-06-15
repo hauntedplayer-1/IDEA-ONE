@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useApi, useMutation } from "../../hooks/useApi";
+import { useProductivity } from "../../context/ProductivityContext";
 import { eisenhowerApi } from "../../lib/api";
+import { buildEisenhowerTaskPayload } from "../../lib/payloads";
 import { Spinner, ErrorBanner, EmptyState, Input, Textarea, Btn, Card } from "./ui";
 
 // ─── Quadrant metadata ────────────────────────────────────────
@@ -65,11 +67,22 @@ function TaskRow({ task, onToggle, onDelete }) {
 function AddTaskForm({ quadrantId, onAdded }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: "", description: "" });
+  const [localError, setLocalError] = useState("");
 
   const { mutate, loading, error } = useMutation(
-    () => eisenhowerApi.createTask({ ...form, quadrant: quadrantId }),
-    { onSuccess: (d) => { onAdded(d); setOpen(false); setForm({ title: "", description: "" }); } }
+    (payload) => eisenhowerApi.createTask(payload),
+    { onSuccess: (d) => { onAdded(d); setOpen(false); setForm({ title: "", description: "" }); setLocalError(""); } }
   );
+
+  const handleSubmit = () => {
+    try {
+      setLocalError("");
+      const payload = buildEisenhowerTaskPayload({ ...form, quadrant: quadrantId });
+      mutate(payload);
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
 
   if (!open) return (
     <button
@@ -83,20 +96,22 @@ function AddTaskForm({ quadrantId, onAdded }) {
   return (
     <div className="mt-2 space-y-1.5">
       <Input
+        name="title"
         placeholder="Task title *"
         value={form.title}
-        onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-        onKeyDown={e => e.key === "Enter" && form.title.trim() && mutate()}
+        onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+        onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
       />
       <Textarea
+        name="description"
         rows={1}
-        placeholder="Notes…"
+        placeholder="Description / notes (optional)"
         value={form.description}
-        onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+        onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
       />
-      {error && <p className="text-red-400 text-[10px]">{error}</p>}
+      {(localError || error) && <p className="text-red-400 text-[10px]">{localError || error}</p>}
       <div className="flex gap-1">
-        <Btn onClick={() => form.title.trim() && mutate()} disabled={loading || !form.title.trim()}>
+        <Btn onClick={handleSubmit} disabled={loading || !form.title.trim()}>
           {loading ? "…" : "Add"}
         </Btn>
         <Btn variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn>
@@ -146,14 +161,20 @@ function QuadrantCell({ q, tasks, onToggle, onDelete, onAdded }) {
 // ─── Main EisenhowerMatrix Component ─────────────────────────
 export default function EisenhowerMatrix() {
   const { data: tasks, loading, error, refetch } = useApi(eisenhowerApi.getTasks);
+  const { refreshTaskCounts } = useProductivity();
+
+  const syncAndRefetch = () => {
+    refetch();
+    refreshTaskCounts();
+  };
 
   const { mutate: toggleTask } = useMutation(
     (id) => eisenhowerApi.toggleTask(id),
-    { onSuccess: () => refetch() }
+    { onSuccess: syncAndRefetch }
   );
   const { mutate: deleteTask } = useMutation(
     (id) => eisenhowerApi.deleteTask(id),
-    { onSuccess: () => refetch() }
+    { onSuccess: syncAndRefetch }
   );
 
   if (loading) return <Spinner />;
@@ -179,7 +200,7 @@ export default function EisenhowerMatrix() {
             tasks={allTasks}
             onToggle={toggleTask}
             onDelete={deleteTask}
-            onAdded={() => refetch()}
+            onAdded={syncAndRefetch}
           />
         ))}
       </div>

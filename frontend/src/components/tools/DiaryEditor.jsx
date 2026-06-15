@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import { useApi, useMutation } from "../../hooks/useApi";
 import { diaryApi } from "../../lib/api";
+import { buildDiaryPayload } from "../../lib/payloads";
 import { Spinner, ErrorBanner, EmptyState, Input, Select, Btn, Card } from "./ui";
 
 // ─── Helpers ─────────────────────────────────────────────────
@@ -77,10 +78,7 @@ function EditorPane({ date, onSaved }) {
   }, [existing]);
 
   const { mutate: save, loading: saving, error: saveError } = useMutation(
-    () => diaryApi.saveByDate(date, {
-      ...form,
-      tags: form.tags.split(",").map(t => t.trim()).filter(Boolean),
-    }),
+    () => diaryApi.saveByDate(date, buildDiaryPayload(form)),
     { onSuccess: () => { setDirty(false); onSaved(); } }
   );
 

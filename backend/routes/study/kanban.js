@@ -62,14 +62,25 @@ router.delete("/:boardId", async (req, res, next) => {
 // POST /api/study/kanban/:boardId/tasks
 router.post("/:boardId/tasks", async (req, res, next) => {
   try {
-    const { columnId, ...taskData } = req.body;
+    const { columnId, title, description, priority, tags, dueDate, completed } = req.body;
     const board = await KanbanBoard.findById(req.params.boardId);
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });
 
     const column = board.columns.find(c => c.id === columnId);
     if (!column) return res.status(404).json({ success: false, message: "Column not found" });
+    if (!title?.trim()) {
+      return res.status(400).json({ success: false, message: "title is required" });
+    }
 
-    column.tasks.push(taskData);
+    column.tasks.push({
+      title: title.trim(),
+      description: description?.trim() || "",
+      priority: priority || "medium",
+      ...(Array.isArray(tags) ? { tags } : {}),
+      ...(dueDate ? { dueDate } : {}),
+      ...(completed !== undefined ? { completed: Boolean(completed) } : {}),
+    });
+    board.markModified("columns");
     await board.save();
     res.status(201).json({ success: true, data: board });
   } catch (err) { next(err); }
@@ -85,22 +96,34 @@ router.patch("/:boardId/tasks/:taskId", async (req, res, next) => {
 
     // Find and remove task from its current column
     let task;
+    let sourceColumnId;
     for (const col of board.columns) {
       const idx = col.tasks.findIndex(t => t._id.toString() === req.params.taskId);
       if (idx !== -1) {
         task = col.tasks.splice(idx, 1)[0];
+        sourceColumnId = col.id;
         break;
       }
     }
     if (!task) return res.status(404).json({ success: false, message: "Task not found" });
 
-    // Apply field updates
-    Object.assign(task, updates);
+    // Apply whitelisted field updates only
+    const allowed = ["title", "description", "priority", "tags", "dueDate", "completed"];
+    for (const key of allowed) {
+      if (updates[key] !== undefined) {
+        task[key] = key === "title" || key === "description"
+          ? String(updates[key]).trim()
+          : updates[key];
+      }
+    }
+    if (task.title === "") {
+      return res.status(400).json({ success: false, message: "title cannot be empty" });
+    }
 
-    // Place in new column if requested, otherwise back in the same column
-    const targetColId = newColumnId || task.columnId;
-    const targetCol = board.columns.find(c => c.id === (newColumnId || "todo"));
-    // If no column matched, put back in first column
+    if (newColumnId === "done") task.completed = true;
+    if (newColumnId && newColumnId !== "done") task.completed = false;
+
+    const targetCol = board.columns.find(c => c.id === (newColumnId || sourceColumnId));
     (targetCol || board.columns[0]).tasks.push(task);
 
     board.markModified("columns");

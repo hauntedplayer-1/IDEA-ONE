@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApi, useMutation } from "../../hooks/useApi";
 import { timeblockApi } from "../../lib/api";
+import { buildTimeBlockPayload } from "../../lib/payloads";
 import { Spinner, ErrorBanner, EmptyState, Input, Textarea, Select, Btn, Card } from "./ui";
 
 // ─── Helpers ─────────────────────────────────────────────────
@@ -61,12 +62,23 @@ function AddBlockForm({ date, onAdded }) {
     title: "", description: "", startTime: "09:00", endTime: "10:00",
     category: "study", color: "#7c6af7",
   });
+  const [localError, setLocalError] = useState("");
   const { mutate, loading, error } = useMutation(
-    () => timeblockApi.createBlock({ ...form, date }),
-    { onSuccess: (d) => { onAdded(d); setOpen(false); } }
+    () => timeblockApi.createBlock(buildTimeBlockPayload({ ...form, date })),
+    { onSuccess: (d) => { onAdded(d); setOpen(false); setLocalError(""); } }
   );
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const handleSubmit = () => {
+    try {
+      setLocalError("");
+      buildTimeBlockPayload({ ...form, date });
+      mutate();
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
 
   if (!open) return (
     <Btn onClick={() => setOpen(true)} className="w-full">+ Add Time Block</Btn>
@@ -76,7 +88,7 @@ function AddBlockForm({ date, onAdded }) {
     <Card className="p-4 space-y-3">
       <h4 className="text-idea-text font-semibold text-sm">New Time Block</h4>
       <Input placeholder="Title *" value={form.title} onChange={set("title")} />
-      <Textarea rows={2} placeholder="Notes…" value={form.description} onChange={set("description")} />
+      <Textarea rows={2} placeholder="Description / notes (optional)" value={form.description} onChange={set("description")} />
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="text-[10px] text-idea-subtext">Start</label>
@@ -92,9 +104,9 @@ function AddBlockForm({ date, onAdded }) {
           <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
         ))}
       </Select>
-      {error && <p className="text-red-400 text-xs">{error}</p>}
+      {(localError || error) && <p className="text-red-400 text-xs">{localError || error}</p>}
       <div className="flex gap-2">
-        <Btn onClick={() => form.title.trim() && mutate()} disabled={loading || !form.title.trim()}>
+        <Btn onClick={handleSubmit} disabled={loading || !form.title.trim()}>
           {loading ? "Saving…" : "Save Block"}
         </Btn>
         <Btn variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn>

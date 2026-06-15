@@ -66,16 +66,21 @@ export function useMutation(apiFn, opts = {}) {
   const { onSuccess, onError } = opts;
   const [state, setState] = useState({ loading: false, error: null });
   const mounted = useRef(true);
+  const apiRef = useRef(apiFn);
 
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
 
+  useEffect(() => {
+    apiRef.current = apiFn;
+  }, [apiFn]);
+
   const mutate = useCallback(async (...args) => {
     if (mounted.current) setState({ loading: true, error: null });
     try {
-      const response = await apiFn(...args);
+      const response = await apiRef.current(...args);
       const data = response.data?.data ?? response.data;
       if (mounted.current) setState({ loading: false, error: null });
       onSuccess?.(data);
@@ -86,8 +91,7 @@ export function useMutation(apiFn, opts = {}) {
       onError?.(error);
       return null;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [onSuccess, onError]);
 
   const reset = useCallback(() => setState({ loading: false, error: null }), []);
 

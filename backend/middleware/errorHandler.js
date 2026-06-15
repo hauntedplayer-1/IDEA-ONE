@@ -9,11 +9,22 @@
  *   app.use(errorHandler);
  */
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode !== 200 ? res.statusCode : 500;
+  let statusCode = res.statusCode !== 200 ? res.statusCode : 500;
+  let message = err.message || "Internal Server Error";
+
+  if (err.name === "ValidationError") {
+    statusCode = 400;
+    message = Object.values(err.errors)
+      .map((e) => e.message)
+      .join("; ");
+  } else if (err.code === 11000) {
+    statusCode = 409;
+    message = "A record with that key already exists";
+  }
 
   res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    message,
     stack: process.env.NODE_ENV === "production" ? undefined : err.stack,
   });
 };

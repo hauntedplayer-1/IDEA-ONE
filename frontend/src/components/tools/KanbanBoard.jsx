@@ -1,6 +1,8 @@
 import { useState, useCallback } from "react";
 import { useApi, useMutation } from "../../hooks/useApi";
+import { useProductivity } from "../../context/ProductivityContext";
 import { kanbanApi } from "../../lib/api";
+import { buildKanbanBoardPayload, buildKanbanTaskPayload } from "../../lib/payloads";
 import { Spinner, ErrorBanner, EmptyState, Input, Textarea, Select, Btn, Card } from "./ui";
 
 // ─── Column colours ──────────────────────────────────────────
@@ -67,12 +69,23 @@ function TaskCard({ task, columnId, board, onUpdated }) {
 // ─── Add Task Form ───────────────────────────────────────────
 function AddTaskForm({ board, columnId, onAdded, onCancel }) {
   const [form, setForm] = useState({ title: "", description: "", priority: "medium" });
+  const [localError, setLocalError] = useState("");
   const { mutate, loading, error } = useMutation(
-    () => kanbanApi.addTask(board._id, { ...form, columnId }),
-    { onSuccess: (data) => { onAdded(data); setForm({ title: "", description: "", priority: "medium" }); } }
+    () => kanbanApi.addTask(board._id, buildKanbanTaskPayload({ ...form, columnId })),
+    { onSuccess: () => { onAdded(); setForm({ title: "", description: "", priority: "medium" }); setLocalError(""); } }
   );
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const handleSubmit = () => {
+    try {
+      setLocalError("");
+      buildKanbanTaskPayload({ ...form, columnId });
+      mutate();
+    } catch (err) {
+      setLocalError(err.message);
+    }
+  };
 
   return (
     <div className="mt-2 space-y-2">
@@ -84,12 +97,12 @@ function AddTaskForm({ board, columnId, onAdded, onCancel }) {
           <option value="medium">Medium</option>
           <option value="high">High</option>
         </Select>
-        <Btn onClick={() => form.title.trim() && mutate()} disabled={loading || !form.title.trim()}>
+        <Btn onClick={handleSubmit} disabled={loading || !form.title.trim()}>
           {loading ? "Adding…" : "Add"}
         </Btn>
         <Btn variant="ghost" onClick={onCancel}>Cancel</Btn>
       </div>
-      {error && <p className="text-red-400 text-xs">{error}</p>}
+      {(localError || error) && <p className="text-red-400 text-xs">{localError || error}</p>}
     </div>
   );
 }
@@ -139,6 +152,7 @@ function Column({ column, board, onUpdated }) {
 export default function KanbanBoard() {
   const [activeBoardId, setActiveBoardId] = useState(null);
   const [newBoardTitle, setNewBoardTitle] = useState("");
+  const { refreshTaskCounts } = useProductivity();
 
   // Fetch board list
   const { data: boards, loading, error, refetch: refetchBoards } = useApi(kanbanApi.getBoards);
@@ -151,7 +165,7 @@ export default function KanbanBoard() {
   );
 
   const { mutate: createBoard, loading: creating } = useMutation(
-    () => kanbanApi.createBoard({ title: newBoardTitle }),
+    () => kanbanApi.createBoard(buildKanbanBoardPayload({ title: newBoardTitle })),
     {
       onSuccess: (data) => {
         setNewBoardTitle("");
@@ -166,7 +180,10 @@ export default function KanbanBoard() {
     { onSuccess: () => { setActiveBoardId(null); refetchBoards(); } }
   );
 
-  const handleTaskChange = () => refetchBoard(activeBoardId);
+  const handleTaskChange = () => {
+    refetchBoard(activeBoardId);
+    refreshTaskCounts();
+  };
 
   if (loading) return <Spinner />;
   if (error)   return <ErrorBanner message={error} onRetry={refetchBoards} />;

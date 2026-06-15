@@ -30,8 +30,7 @@ router.get("/date/:dateString", async (req, res, next) => {
     const day  = new Date(req.params.dateString);
     const next = new Date(day); next.setDate(next.getDate() + 1);
     const entry = await DiaryEntry.findOne({ date: { $gte: day, $lt: next } });
-    if (!entry) return res.status(404).json({ success: false, message: "No entry for this date" });
-    res.json({ success: true, data: entry });
+    res.json({ success: true, data: entry || null });
   } catch (err) { next(err); }
 });
 
@@ -75,9 +74,20 @@ router.put("/date/:dateString", async (req, res, next) => {
     const day = new Date(req.params.dateString);
     day.setUTCHours(0, 0, 0, 0);
 
+    const { title, content, mood, tags } = req.body;
+    const payload = {
+      date: day,
+      title: title?.trim() || "",
+      content: content ?? "",
+      mood: mood || "😊",
+      tags: Array.isArray(tags)
+        ? tags.map((tag) => String(tag).trim()).filter(Boolean)
+        : [],
+    };
+
     const entry = await DiaryEntry.findOneAndUpdate(
       { date: day },
-      { ...req.body, date: day },
+      payload,
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     res.json({ success: true, data: entry });

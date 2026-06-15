@@ -31,7 +31,29 @@ router.get("/:id", async (req, res, next) => {
 // POST /api/study/timeblocks
 router.post("/", async (req, res, next) => {
   try {
-    const block = await TimeBlock.create(req.body);
+    const { date, startTime, endTime, title, description, color, category } = req.body;
+
+    if (!title?.trim()) {
+      return res.status(400).json({ success: false, message: "title is required" });
+    }
+    if (!date) {
+      return res.status(400).json({ success: false, message: "date is required" });
+    }
+
+    const day = new Date(date);
+    day.setUTCHours(0, 0, 0, 0);
+
+    const normalizeTime = (value) => String(value || "").slice(0, 5);
+
+    const block = await TimeBlock.create({
+      date: day,
+      title: title.trim(),
+      description: description?.trim() || "",
+      startTime: normalizeTime(startTime),
+      endTime: normalizeTime(endTime),
+      color: color || "#7c6af7",
+      category: category || "study",
+    });
     res.status(201).json({ success: true, data: block });
   } catch (err) { next(err); }
 });

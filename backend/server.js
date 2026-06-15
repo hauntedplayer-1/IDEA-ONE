@@ -15,8 +15,8 @@ const app = express();
 
 // ─── Core Middleware ─────────────────────────────────────────
 app.use(cors());               // Allow cross-origin requests from the React dev server
-app.use(express.json());       // Parse incoming JSON bodies
-app.use(express.urlencoded({ extended: false }));
+app.use(express.json({ limit: '50mb' }));       // Parse incoming JSON bodies (PDF base64 payloads)
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // ─── Routes ──────────────────────────────────────────────────
 app.use("/api", apiRouter);

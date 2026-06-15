@@ -16,8 +16,10 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const data = error.response?.data;
     const message =
-      error.response?.data?.message ||
+      data?.message ||
+      (data?.errors ? Object.values(data.errors).join("; ") : null) ||
       error.message ||
       "An unexpected error occurred";
     return Promise.reject(new Error(message));
@@ -57,6 +59,13 @@ export const diaryApi = {
   saveByDate:    (date, data)    => api.put(`/study/diary/date/${date}`, data),
   getByDate:     (date)          => api.get(`/study/diary/date/${date}`),
   deleteEntry:   (id)            => api.delete(`/study/diary/${id}`),
+};
+
+export const metricsApi = {
+  getToday:   ()                      => api.get("/metrics/today"),
+  getLive:    ()                      => api.get("/metrics/live"),
+  getHistory: (days = 7)              => api.get("/metrics/history", { params: { days } }),
+  sync:       (data)                  => api.post("/metrics/sync", data),
 };
 
 // ─── AI (ARIA Study Coach) ───────────────────────────────────
