@@ -59,4 +59,41 @@ export const diaryApi = {
   deleteEntry:   (id)            => api.delete(`/study/diary/${id}`),
 };
 
+// ─── AI (ARIA Study Coach) ───────────────────────────────────
+// Uses a separate axios instance with a longer timeout because
+// Gemini 2.5 Flash can take 15–45s on large document analysis.
+const aiAxios = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  headers: { "Content-Type": "application/json" },
+  timeout: 90_000,   // 90 s — generous for multi-modal PDF analysis
+});
+aiAxios.interceptors.response.use(
+  (r) => r,
+  (err) => Promise.reject(new Error(err.response?.data?.message || err.message || "AI request failed"))
+);
+
+export const aiApi = {
+  /** Check if GEMINI_API_KEY is configured server-side */
+  status: ()                  => aiAxios.get("/study/ai/status"),
+
+  /**
+   * Send a conversational message.
+   * @param {string}         message   — user text
+   * @param {Array}          history   — [{role:"user"|"model", text:string}]
+   * @param {{ mimeType, data }|null} fileData — base64 file payload
+   */
+  chat: (message, history = [], fileData = null) =>
+    aiAxios.post("/study/ai/chat", { message, history, fileData }),
+
+  /**
+   * Trigger a pre-built study action.
+   * @param {"flashcards"|"roadmap"|"summary"|"exam_prep"} action
+   * @param {string} context — text extracted from the document / typed by user
+   * @param {{ mimeType, data }|null} fileData
+   */
+  quickAction: (action, context, fileData = null) =>
+    aiAxios.post("/study/ai/quick", { action, context, fileData }),
+};
+
 export default api;
+

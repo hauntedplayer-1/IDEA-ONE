@@ -6,6 +6,7 @@ const KanbanBoard      = lazy(() => import("./components/tools/KanbanBoard"));
 const TimeBlocker      = lazy(() => import("./components/tools/TimeBlocker"));
 const EisenhowerMatrix = lazy(() => import("./components/tools/EisenhowerMatrix"));
 const DiaryEditor      = lazy(() => import("./components/tools/DiaryEditor"));
+const PdfSpace         = lazy(() => import("./components/tools/PdfSpace"));
 
 // ─── Tab definitions ─────────────────────────────────────────
 const TABS = [
@@ -13,6 +14,7 @@ const TABS = [
   { id: "timeblocks",  label: "Timeline",    icon: "⏱️",  component: TimeBlocker },
   { id: "eisenhower",  label: "Eisenhower",  icon: "⚖️",  component: EisenhowerMatrix },
   { id: "diary",       label: "Diary",       icon: "📓",  component: DiaryEditor },
+  { id: "pdfspace",    label: "PDF + AI",    icon: "🤖",  component: PdfSpace, fullWidth: true },
 ];
 
 // ─── Top navigation bar ───────────────────────────────────────
@@ -65,6 +67,18 @@ function NavBar({ activeTab, onTabChange }) {
 // ─── Tool panel shell ─────────────────────────────────────────
 function ToolPanel({ tab }) {
   const Component = tab.component;
+
+  // Full-width tabs (e.g. PDF+AI) get the entire viewport — no header/padding shell
+  if (tab.fullWidth) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-4">
+        <Suspense fallback={<Spinner />}>
+          <Component />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <section className="max-w-7xl mx-auto px-6 py-6 space-y-4">
       {/* Panel header */}
