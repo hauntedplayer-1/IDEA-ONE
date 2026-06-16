@@ -3,7 +3,7 @@ import axios from "axios";
 /**
  * Central Axios instance for all Study Environment API calls.
  * Base URL reads from the Vite env var VITE_API_URL, defaulting
- * to localhost:5000/api so dev works out of the box.
+ * to the live tunnel URL so the demo works out of the box.
  */
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",

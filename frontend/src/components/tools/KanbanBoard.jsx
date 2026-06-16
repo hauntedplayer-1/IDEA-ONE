@@ -32,19 +32,19 @@ function TaskCard({ task, columnId, board, onUpdated }) {
   const columns = board.columns.filter(c => c.id !== columnId);
 
   return (
-    <div className="group p-3 rounded-lg bg-idea-bg border border-idea-muted/40 hover:border-idea-accent/40 transition-all space-y-2">
+    <div className="group p-3 rounded-lg bg-vibe-bg border border-vibe-border/40 hover:border-vibe-accent/40 transition-all space-y-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-idea-text text-sm font-medium leading-snug">{task.title}</p>
+        <p className="text-vibe-text text-sm font-medium leading-snug">{task.title}</p>
         <button
           onClick={() => deleteTask()}
           disabled={deleting}
-          className="opacity-0 group-hover:opacity-100 text-idea-muted hover:text-red-400 transition-all text-xs shrink-0"
+          className="opacity-0 group-hover:opacity-100 text-vibe-text/40 hover:text-red-400 transition-all text-xs shrink-0"
           title="Delete task"
         >✕</button>
       </div>
 
       {task.description && (
-        <p className="text-idea-subtext text-xs leading-relaxed">{task.description}</p>
+        <p className="text-vibe-text/60 text-xs leading-relaxed">{task.description}</p>
       )}
 
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -55,7 +55,7 @@ function TaskCard({ task, columnId, board, onUpdated }) {
           <select
             onChange={(e) => e.target.value && moveTask(e.target.value)}
             defaultValue=""
-            className="text-[10px] bg-idea-surface border border-idea-muted rounded px-1 py-0.5 text-idea-subtext focus:outline-none cursor-pointer"
+            className="text-[10px] bg-vibe-surface border border-vibe-border rounded px-1 py-0.5 text-vibe-text/60 focus:outline-none cursor-pointer"
           >
             <option value="" disabled>Move →</option>
             {columns.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
@@ -110,13 +110,13 @@ function AddTaskForm({ board, columnId, onAdded, onCancel }) {
 // ─── Column ──────────────────────────────────────────────────
 function Column({ column, board, onUpdated }) {
   const [adding, setAdding] = useState(false);
-  const styles = COL_STYLES[column.id] || { border: "border-idea-muted", badge: "bg-idea-muted text-idea-subtext" };
+  const styles = COL_STYLES[column.id] || { border: "border-vibe-border", badge: "bg-vibe-text/40 text-vibe-text/60" };
 
   return (
-    <div className={`flex flex-col rounded-xl border ${styles.border} bg-idea-surface/50 p-3 min-w-[260px] max-w-[300px] flex-shrink-0`}>
+    <div className={`arcade-card flex flex-col rounded-xl border ${styles.border} bg-vibe-surface p-3 min-w-[260px] max-w-[300px] flex-shrink-0`}>
       {/* Column header */}
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-idea-text font-semibold text-sm">{column.title}</h3>
+        <h3 className="text-vibe-text font-semibold text-sm">{column.title}</h3>
         <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${styles.badge}`}>
           {column.tasks.length}
         </span>
@@ -125,7 +125,7 @@ function Column({ column, board, onUpdated }) {
       {/* Tasks */}
       <div className="flex flex-col gap-2 flex-1 min-h-[120px]">
         {column.tasks.length === 0 && !adding && (
-          <p className="text-idea-muted text-xs text-center py-4">No tasks</p>
+          <p className="text-vibe-text/40 text-xs text-center py-4">No tasks</p>
         )}
         {column.tasks.map(task => (
           <TaskCard key={task._id} task={task} columnId={column.id} board={board} onUpdated={onUpdated} />
@@ -138,7 +138,7 @@ function Column({ column, board, onUpdated }) {
         : (
           <button
             onClick={() => setAdding(true)}
-            className="mt-3 text-xs text-idea-muted hover:text-idea-accent transition-colors text-left"
+            className="mt-3 text-xs text-vibe-text/40 hover:text-vibe-accent transition-colors text-left"
           >
             + Add task
           </button>
@@ -198,8 +198,8 @@ export default function KanbanBoard() {
             onClick={() => setActiveBoardId(b._id)}
             className={`px-4 py-1.5 rounded-full text-sm transition-all border ${
               activeBoardId === b._id
-                ? "bg-idea-accent text-white border-idea-accent"
-                : "bg-idea-surface border-idea-muted text-idea-subtext hover:border-idea-accent"
+                ? "bg-vibe-accent text-white border-vibe-accent"
+                : "bg-vibe-surface border-vibe-border text-vibe-text/60 hover:border-vibe-accent"
             }`}
           >
             {b.title}

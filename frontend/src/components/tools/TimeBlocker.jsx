@@ -7,13 +7,13 @@ import { Spinner, ErrorBanner, EmptyState, Input, Textarea, Select, Btn, Card } 
 // ─── Helpers ─────────────────────────────────────────────────
 const toDateString = (d) => d.toISOString().split("T")[0];
 
-const CATEGORY_COLORS = {
-  study:    "bg-idea-accent/20 border-idea-accent/40 text-idea-accent",
-  break:    "bg-green-500/20 border-green-500/40 text-green-400",
-  exercise: "bg-orange-500/20 border-orange-500/40 text-orange-400",
-  meal:     "bg-yellow-500/20 border-yellow-500/40 text-yellow-400",
-  social:   "bg-pink-500/20 border-pink-500/40 text-pink-400",
-  other:    "bg-idea-muted/30 border-idea-muted text-idea-subtext",
+const CATEGORY_STYLES = {
+  study:    { block: "arcade-timeline-block arcade-timeline-block--study", text: "text-vibe-neon-pink" },
+  break:    { block: "arcade-timeline-block arcade-timeline-block--break", text: "text-vibe-neon-green" },
+  exercise: { block: "arcade-timeline-block", text: "text-vibe-neon-cyan" },
+  meal:     { block: "arcade-timeline-block", text: "text-orange-400" },
+  social:   { block: "arcade-timeline-block", text: "text-vibe-neon-pink/80" },
+  other:    { block: "arcade-timeline-block", text: "text-vibe-text/60" },
 };
 
 // ─── Time to vertical position (pixels per minute, 60px/hour) ─
@@ -34,11 +34,11 @@ const HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
 function BlockCard({ block, onDelete, onToggle }) {
   const y      = timeToY(block.startTime) - timeToY("06:00");
   const height = blockHeight(block.startTime, block.endTime);
-  const style  = CATEGORY_COLORS[block.category] || CATEGORY_COLORS.other;
+  const style  = CATEGORY_STYLES[block.category] || CATEGORY_STYLES.other;
 
   return (
     <div
-      className={`absolute left-16 right-2 rounded-lg border px-2 py-1 text-xs ${style} ${block.completed ? "opacity-50" : ""} transition-opacity`}
+      className={`absolute left-16 right-2 rounded-lg border border-vibe-border-solid px-2 py-1 text-xs ${style.block} ${style.text} ${block.completed ? "opacity-50" : ""} transition-opacity`}
       style={{ top: `${y}px`, height: `${height}px`, overflow: "hidden" }}
     >
       <div className="flex items-center justify-between gap-1">
@@ -60,7 +60,7 @@ function AddBlockForm({ date, onAdded }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     title: "", description: "", startTime: "09:00", endTime: "10:00",
-    category: "study", color: "#7c6af7",
+    category: "study", color: "#ff66aa",
   });
   const [localError, setLocalError] = useState("");
   const { mutate, loading, error } = useMutation(
@@ -81,21 +81,21 @@ function AddBlockForm({ date, onAdded }) {
   };
 
   if (!open) return (
-    <Btn onClick={() => setOpen(true)} className="w-full">+ Add Time Block</Btn>
+    <Btn onClick={() => setOpen(true)}>+ Add Time Block</Btn>
   );
 
   return (
     <Card className="p-4 space-y-3">
-      <h4 className="text-idea-text font-semibold text-sm">New Time Block</h4>
+      <h4 className="text-vibe-text font-semibold text-sm">New Time Block</h4>
       <Input placeholder="Title *" value={form.title} onChange={set("title")} />
       <Textarea rows={2} placeholder="Description / notes (optional)" value={form.description} onChange={set("description")} />
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] text-idea-subtext">Start</label>
+          <label className="text-[10px] text-vibe-neon-cyan/70">Start</label>
           <Input type="time" value={form.startTime} onChange={set("startTime")} />
         </div>
         <div>
-          <label className="text-[10px] text-idea-subtext">End</label>
+          <label className="text-[10px] text-vibe-neon-cyan/70">End</label>
           <Input type="time" value={form.endTime} onChange={set("endTime")} />
         </div>
       </div>
@@ -141,8 +141,8 @@ export default function TimeBlocker() {
   return (
     <div className="space-y-4">
       {/* Date picker */}
-      <div className="flex items-center gap-4">
-        <label className="text-idea-subtext text-sm">Date</label>
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="text-vibe-neon-cyan/70 text-sm font-medium">Date</label>
         <Input
           type="date"
           value={selectedDate}
@@ -155,15 +155,15 @@ export default function TimeBlocker() {
       {loading && <Spinner />}
 
       {!loading && (
-        <div className="relative overflow-x-hidden" style={{ height: `${totalHoursPx}px` }}>
+        <div className="arcade-card relative overflow-x-hidden rounded-xl border border-vibe-border-solid bg-vibe-surface" style={{ height: `${totalHoursPx}px` }}>
           {/* Hour grid */}
           {HOURS.map(h => (
             <div
               key={h}
-              className="absolute left-0 right-0 border-t border-idea-muted/20 flex items-start"
+              className="arcade-timeline-hour absolute left-0 right-0 flex items-start border-t"
               style={{ top: `${(h - 6) * MIN_H}px` }}
             >
-              <span className="text-[10px] text-idea-muted w-14 text-right pr-2 -translate-y-2">
+              <span className="w-14 pr-2 text-right text-[10px] -translate-y-2">
                 {h.toString().padStart(2,"0")}:00
               </span>
             </div>

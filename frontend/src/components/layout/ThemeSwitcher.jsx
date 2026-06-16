@@ -34,17 +34,17 @@ export default function ThemeSwitcher() {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="w-full flex items-center justify-between gap-2 rounded-lg border border-theme-border bg-theme-surface/60 px-3 py-2.5 text-sm text-theme-text transition-all duration-300 hover:border-theme-accent/50 hover:bg-theme-surface"
+        className="arcade-capsule arcade-capsule-ghost flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm text-vibe-text transition-all duration-vibe hover:border-vibe-neon-pink"
       >
-        <span className="flex items-center gap-2 min-w-0">
+        <span className="flex min-w-0 items-center gap-2">
           <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full bg-theme-accent shadow-[0_0_8px_var(--theme-accent)] transition-all duration-300"
+            className="h-2.5 w-2.5 shrink-0 rounded-full bg-vibe-neon-pink shadow-[0_0_8px_var(--vibe-neon-pink)] transition-all duration-vibe"
             aria-hidden
           />
           <span className="truncate font-medium">{theme.label}</span>
         </span>
         <svg
-          className={`h-4 w-4 shrink-0 text-theme-subtext transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-vibe-text/60 transition-transform duration-vibe ${open ? 'rotate-180' : ''}`}
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden
@@ -60,8 +60,8 @@ export default function ThemeSwitcher() {
       {open && (
         <ul
           role="listbox"
-          aria-label="Select theme"
-          className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-lg border border-theme-border bg-theme-surface shadow-theme-lg transition-all duration-300"
+          aria-label="Select vibe"
+          className="arcade-card absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border border-vibe-border-solid bg-vibe-surface shadow-vibe-glow-pink transition-all duration-vibe"
         >
           {themeIds.map((id) => {
             const item = themes[id];
@@ -75,15 +75,15 @@ export default function ThemeSwitcher() {
                     setTheme(id);
                     setOpen(false);
                   }}
-                  className={`flex w-full items-start gap-3 px-3 py-2.5 text-left transition-all duration-300 ${
+                  className={`arcade-dropdown-item flex w-full items-start gap-3 px-3 py-2.5 text-left transition-all duration-vibe ${
                     isActive
-                      ? 'bg-theme-accent/15 text-theme-text'
-                      : 'text-theme-subtext hover:bg-theme-muted/20 hover:text-theme-text'
+                      ? 'arcade-dropdown-item--active text-vibe-text'
+                      : 'text-vibe-text/60'
                   }`}
                 >
                   <span
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full transition-all duration-300 ${
-                      isActive ? 'bg-theme-accent shadow-[0_0_6px_var(--theme-accent)]' : 'bg-theme-muted'
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full transition-all duration-vibe ${
+                      isActive ? 'bg-vibe-neon-pink shadow-[0_0_6px_var(--vibe-neon-pink)]' : 'bg-vibe-border-solid'
                     }`}
                     aria-hidden
                   />

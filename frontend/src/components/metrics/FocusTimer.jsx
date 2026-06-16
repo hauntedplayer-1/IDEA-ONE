@@ -72,24 +72,24 @@ export default function FocusTimer({ compact = false }) {
   }, [running, phase, preset, recordFocusSession]);
 
   const shellClass = compact
-    ? 'rounded-xl border border-theme-border bg-theme-surface/70 p-4'
-    : 'rounded-2xl border border-theme-border bg-theme-surface/60 p-6 shadow-theme-lg';
+    ? 'arcade-card rounded-xl border border-vibe-border-solid bg-vibe-surface p-4'
+    : 'arcade-card rounded-2xl border border-vibe-border-solid bg-vibe-surface p-6 shadow-vibe-glow-pink';
 
   return (
-    <section className={`${shellClass} transition-all duration-300`}>
+    <section className={`${shellClass} transition-all duration-vibe`}>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-theme-subtext">
+          <p className="text-xs font-medium uppercase tracking-wider text-vibe-neon-cyan/70">
             Focus Timer
           </p>
-          <p className="text-sm text-theme-text">{preset.label}</p>
+          <p className="text-sm text-vibe-text">{preset.label}</p>
         </div>
 
         <select
           value={presetKey}
           onChange={(e) => resetTimer('work', e.target.value)}
           disabled={running}
-          className="rounded-lg border border-theme-border bg-theme-bg px-2 py-1 text-xs text-theme-subtext transition-all duration-300 focus:border-theme-accent focus:outline-none"
+          className="rounded-full border border-vibe-border-solid bg-vibe-surface px-3 py-1 text-xs text-vibe-text/60 transition-all duration-vibe focus:border-vibe-neon-cyan focus:outline-none focus:shadow-vibe-glow-cyan"
         >
           {Object.entries(PRESETS).map(([key, item]) => (
             <option key={key} value={key}>{item.label}</option>
@@ -99,13 +99,13 @@ export default function FocusTimer({ compact = false }) {
 
       <div className="relative mx-auto my-5 flex h-36 w-36 items-center justify-center">
         <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--theme-border)" strokeWidth="8" />
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--vibe-border-solid)" strokeWidth="8" />
           <circle
             cx="60"
             cy="60"
             r="52"
             fill="none"
-            stroke="var(--theme-accent)"
+            stroke="var(--vibe-neon-pink)"
             strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray={`${2 * Math.PI * 52}`}
@@ -114,10 +114,10 @@ export default function FocusTimer({ compact = false }) {
           />
         </svg>
         <div className="text-center">
-          <p className="text-3xl font-semibold tabular-nums text-theme-text">
+          <p className="text-3xl font-semibold tabular-nums text-vibe-text">
             {formatTime(secondsLeft)}
           </p>
-          <p className="mt-1 text-xs uppercase tracking-wider text-theme-subtext">
+          <p className="mt-1 text-xs uppercase tracking-wider text-vibe-text/60">
             {phase === 'work' ? 'Focus' : 'Break'}
           </p>
         </div>
@@ -127,14 +127,14 @@ export default function FocusTimer({ compact = false }) {
         <button
           type="button"
           onClick={() => setRunning((prev) => !prev)}
-          className="rounded-lg bg-theme-accent px-4 py-2 text-sm font-medium text-theme-accent-fg shadow-theme-glow transition-all duration-300 hover:opacity-90"
+          className="arcade-capsule arcade-capsule-primary px-5 py-2 text-sm font-medium text-white"
         >
           {running ? 'Pause' : 'Start'}
         </button>
         <button
           type="button"
           onClick={() => resetTimer('work')}
-          className="rounded-lg border border-theme-border px-4 py-2 text-sm text-theme-subtext transition-all duration-300 hover:border-theme-accent hover:text-theme-text"
+          className="arcade-capsule arcade-capsule-ghost px-5 py-2 text-sm"
         >
           Reset
         </button>

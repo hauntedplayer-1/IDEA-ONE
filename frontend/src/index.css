@@ -6,79 +6,43 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Theme Tokens (default: Lofi Cafe) ────────────────────── */
-:root {
-  --theme-bg: #1f1a14;
-  --theme-surface: #2d261e;
-  --theme-border: #4a3f32;
-  --theme-text: #f5ebe0;
-  --theme-subtext: #c4b5a5;
-  --theme-muted: #6b5d4d;
-  --theme-accent: #d97706;
-  --theme-accent-fg: #fffbeb;
-  --theme-glow: 0 0 20px rgb(217 119 6 / 0.2);
-  --theme-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.35);
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* ── Vibe Token Defaults (Arcade Rhythm) ───────────────────── */
+:root,
+.theme-arcade {
+  /* No solid --vibe-bg: background is the animated gradient */
+  --vibe-surface: rgba(255, 255, 255, 0.05);
+  --vibe-glass: rgba(255, 255, 255, 0.06);
+  --vibe-border: rgba(255, 102, 170, 0.18);
+  --vibe-border-solid: rgba(255, 102, 170, 0.15);
+  --vibe-text: #f0f0f5;
+  --vibe-accent: #ff66aa;
+  --vibe-glow: rgba(255, 102, 170, 0.55);
+  --vibe-neon-green: #00ff66;
+  --vibe-neon-cyan: #00ffff;
+  --vibe-neon-pink: #ff66aa;
+  --vibe-timeline-line: rgba(255, 102, 170, 0.12);
 }
 
-/* ── Lofi Cafe ─────────────────────────────────────────────── */
-[data-theme='lofi-cafe'] {
-  --theme-bg: #1f1a14;
-  --theme-surface: #2d261e;
-  --theme-border: #4a3f32;
-  --theme-text: #f5ebe0;
-  --theme-subtext: #c4b5a5;
-  --theme-muted: #6b5d4d;
-  --theme-accent: #d97706;
-  --theme-accent-fg: #fffbeb;
-  --theme-glow: 0 0 20px rgb(217 119 6 / 0.25);
-  --theme-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.35);
-}
+/* ── Aesthetic Studio — Dark Academia / Warm Table Lamp ─────── */
+.theme-studio {
+  --vibe-bg:           #1e1815;              /* deep parchment / midnight espresso */
+  --vibe-surface:      #261f1c;              /* roasted coffee / dark wood panels  */
+  --vibe-glass:        #261f1c;
+  --vibe-border:       rgba(226, 160, 78, 0.12); /* antique gold hairline border   */
+  --vibe-border-solid: rgba(226, 160, 78, 0.18);
+  --vibe-text:         #f4ebd0;              /* soft warm vintage ivory            */
+  --vibe-accent:       #e2a04e;              /* table lamp amber / old gold        */
+  --vibe-glow:         rgba(226, 160, 78, 0.35); /* amber candle glow              */
+  --vibe-neon-green:   #7a9e7e;             /* muted sage                         */
+  --vibe-neon-cyan:    #a08a7c;             /* warm taupe / secondary label tone  */
+  --vibe-neon-pink:    #e2a04e;             /* mapped to amber accent             */
+  --vibe-timeline-line: rgba(226, 160, 78, 0.10);
 
-/* ── Cyberpunk ─────────────────────────────────────────────── */
-[data-theme='cyberpunk'] {
-  --theme-bg: #0a0514;
-  --theme-surface: #140a24;
-  --theme-border: #3b1f6e;
-  --theme-text: #e8f4ff;
-  --theme-subtext: #a78bfa;
-  --theme-muted: #5b3d8f;
-  --theme-accent: #00f0ff;
-  --theme-accent-fg: #0a0514;
-  --theme-glow: 0 0 24px rgb(0 240 255 / 0.35);
-  --theme-shadow-lg: 0 16px 48px rgb(191 0 255 / 0.15);
-}
-
-/* ── Minimalist Zen ────────────────────────────────────────── */
-[data-theme='minimalist-zen'] {
-  --theme-bg: #f7f7f5;
-  --theme-surface: #ffffff;
-  --theme-border: #e5e5e0;
-  --theme-text: #2d2d2a;
-  --theme-subtext: #6b6b66;
-  --theme-muted: #b8b8b2;
-  --theme-accent: #525252;
-  --theme-accent-fg: #ffffff;
-  --theme-glow: 0 0 0 1px rgb(82 82 82 / 0.08);
-  --theme-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.06);
-}
-
-/* ── Space Nebula ──────────────────────────────────────────── */
-[data-theme='space-nebula'] {
-  --theme-bg: #0b1120;
-  --theme-surface: #131c33;
-  --theme-border: #2a3a6b;
-  --theme-text: #e8e4f8;
-  --theme-subtext: #9d8ec7;
-  --theme-muted: #4a5a8a;
-  --theme-accent: #9d4edd;
-  --theme-accent-fg: #f8f4ff;
-  --theme-glow: 0 0 28px rgb(157 78 221 / 0.3);
-  --theme-shadow-lg: 0 16px 48px rgb(11 17 32 / 0.6);
+  /* Studio-specific shadows — warm amber inner warmth */
+  --studio-shadow-card:  0 2px 16px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --studio-shadow-float: 0 4px 24px rgba(0, 0, 0, 0.40), 0 1px 4px rgba(0, 0, 0, 0.30);
+  --studio-glow-amber:   0 0 15px rgba(226, 160, 78, 0.35), 0 0 30px rgba(226, 160, 78, 0.12);
+  --studio-glow-active:  0 0 0 1px rgba(226, 160, 78, 0.30), 0 0 18px rgba(226, 160, 78, 0.25);
 }
 
 /* ── Global Reset / Base ──────────────────────────────────── */
@@ -105,18 +69,33 @@ html {
 
 body {
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  background-color: var(--theme-bg);
-  color: var(--theme-text);
+  background-color: #0a0010;
+  color: var(--vibe-text);
   transition:
     background-color 300ms ease,
     color 300ms ease;
 }
 
-/* Smooth theme transitions on themed surfaces */
-[class*='bg-theme-'],
-[class*='text-theme-'],
-[class*='border-theme-'],
-[class*='shadow-theme-'] {
+/* Static violet/blue background — no animation */
+body.theme-arcade {
+  background: linear-gradient(
+    135deg,
+    #0d0025 0%,
+    #07001a 20%,
+    #00083d 45%,
+    #0a0030 65%,
+    #160040 85%,
+    #0d0025 100%
+  );
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Smooth vibe transitions on token-driven surfaces */
+[class*='bg-vibe-'],
+[class*='text-vibe-'],
+[class*='border-vibe-'],
+[class*='shadow-vibe-'] {
   transition:
     background-color 300ms ease,
     color 300ms ease,
@@ -130,15 +109,732 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--theme-surface);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--theme-muted);
+  background: color-mix(in srgb, var(--vibe-text) 35%, transparent);
   border-radius: 3px;
   transition: background-color 300ms ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--theme-accent);
+  background: var(--vibe-accent);
+}
+
+/* arcade-bg-shift removed — background is now static */
+
+/* ── Arcade Neon Animations ─────────────────────────────────── */
+@keyframes arcade-neon-glow-loop {
+  0%,
+  100% {
+    box-shadow:
+      0 0 12px rgba(255, 102, 170, 0.4),
+      inset 0 0 8px rgba(255, 102, 170, 0.15);
+  }
+
+  50% {
+    box-shadow:
+      0 0 22px rgba(255, 102, 170, 0.65),
+      inset 0 0 14px rgba(255, 102, 170, 0.32);
+  }
+}
+
+@keyframes arcade-neon-breathe {
+  0%,
+  100% {
+    text-shadow: 0 0 8px rgba(255, 102, 170, 0.35);
+    opacity: 1;
+  }
+
+  50% {
+    text-shadow:
+      0 0 16px rgba(255, 102, 170, 0.75),
+      0 0 28px rgba(255, 102, 170, 0.35);
+    opacity: 1;
+  }
+}
+
+/* ── Theme 1: Arcade Rhythm ────────────────────────────────── */
+
+@layer components {
+  /* Custom cursor — native hidden globally under arcade */
+  .theme-arcade,
+  .theme-arcade * {
+    cursor: none !important;
+  }
+
+  .theme-arcade .vibe-cursor {
+    cursor: none !important;
+  }
+
+  /* ── Static gradient on .theme-arcade root (fallback) ─────── */
+  .theme-arcade {
+    background: linear-gradient(
+      135deg,
+      #0d0025 0%,
+      #07001a 20%,
+      #00083d 45%,
+      #0a0030 65%,
+      #160040 85%,
+      #0d0025 100%
+    );
+    background-attachment: fixed;
+  }
+
+  .theme-arcade .arcade-root-frame {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .theme-arcade .arcade-workspace {
+    background-color: transparent !important;
+  }
+
+  /* ── Frosted glass panels & cards — dark-tinted so background bleeds through */
+  .theme-arcade .arcade-panel,
+  .theme-arcade .arcade-card {
+    background: rgba(0, 0, 0, 0.20) !important;
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  }
+
+  /* ── Neon glow utilities ───────────────────────────────────── */
+  .theme-arcade .arcade-neon-glow {
+    box-shadow:
+      0 0 15px rgba(255, 102, 170, 0.5),
+      inset 0 0 10px rgba(255, 102, 170, 0.2);
+    animation: arcade-neon-glow-loop 2.4s ease-in-out infinite;
+  }
+
+  .theme-arcade .arcade-neon-breathe {
+    animation: arcade-neon-breathe 2.8s ease-in-out infinite;
+  }
+
+  /* ── Form controls — glassy inputs ───────────────────────── */
+  .theme-arcade select,
+  .theme-arcade input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .theme-arcade textarea,
+  .theme-arcade button:not(.arcade-capsule):not(.arcade-nav-item):not(.arcade-dropdown-item) {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 102, 170, 0.2) !important;
+    color: var(--vibe-text) !important;
+  }
+
+  .theme-arcade select,
+  .theme-arcade input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .theme-arcade textarea {
+    border-radius: 0.5rem;
+  }
+
+  .theme-arcade select {
+    color-scheme: dark;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .theme-arcade input::placeholder,
+  .theme-arcade textarea::placeholder {
+    color: color-mix(in srgb, var(--vibe-text) 40%, transparent);
+  }
+
+  .theme-arcade select option {
+    background-color: #1a0030 !important;
+    color: var(--vibe-text) !important;
+  }
+
+  .theme-arcade select option:hover,
+  .theme-arcade select option:checked,
+  .theme-arcade select option:focus {
+    background-color: rgba(255, 102, 170, 0.35) !important;
+    color: #ffffff !important;
+  }
+
+  .theme-arcade select:focus,
+  .theme-arcade input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+  .theme-arcade textarea:focus {
+    outline: none;
+    border-color: rgba(255, 102, 170, 0.55) !important;
+    box-shadow:
+      0 0 15px rgba(255, 102, 170, 0.5),
+      inset 0 0 10px rgba(255, 102, 170, 0.2);
+  }
+
+  /* ── Dropdown lists — glass reflection hover ─────────────── */
+  .theme-arcade .arcade-dropdown-item {
+    position: relative;
+    border: 1px solid transparent;
+    background: transparent !important;
+    transition:
+      transform 200ms ease,
+      color 200ms ease,
+      background 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .theme-arcade .arcade-dropdown-item:hover {
+    transform: scale(1.02);
+    color: #ffffff !important;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 102, 170, 0.15) 0%,
+      rgba(0, 255, 255, 0.05) 100%
+    ) !important;
+    box-shadow: inset 0 0 16px rgba(255, 102, 170, 0.08);
+  }
+
+  .theme-arcade [role='listbox'] .arcade-dropdown-item--active {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 102, 170, 0.2) 0%,
+      rgba(0, 255, 255, 0.08) 100%
+    ) !important;
+    color: #ffffff !important;
+    box-shadow:
+      0 0 15px rgba(255, 102, 170, 0.5),
+      inset 0 0 10px rgba(255, 102, 170, 0.2);
+    animation: arcade-neon-glow-loop 2.4s ease-in-out infinite;
+  }
+
+  /* ── Active navigation tabs ──────────────────────────────── */
+  .theme-arcade [aria-current='page'] {
+    box-shadow:
+      0 0 15px rgba(255, 102, 170, 0.5),
+      inset 0 0 10px rgba(255, 102, 170, 0.2);
+    animation: arcade-neon-glow-loop 2.4s ease-in-out infinite;
+  }
+
+  /* ── Section / list headers ──────────────────────────────── */
+  .theme-arcade .arcade-section-header {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 102, 170, 0.14) 0%,
+      rgba(0, 255, 255, 0.07) 45%,
+      transparent 100%
+    );
+    border-bottom: 1px solid rgba(255, 102, 170, 0.2);
+  }
+
+  .theme-arcade .arcade-section-header h2,
+  .theme-arcade .arcade-section-header h3 {
+    color: var(--vibe-text);
+  }
+
+  .theme-arcade .arcade-section-header p {
+    color: color-mix(in srgb, var(--vibe-text) 65%, transparent);
+  }
+
+  /* ── Sidebar navigation — glass reflection hover ─────────── */
+  .theme-arcade .arcade-nav-item {
+    position: relative;
+    border: 1px solid transparent;
+    background: transparent !important;
+    transition:
+      transform 200ms ease,
+      color 200ms ease,
+      background 200ms ease,
+      box-shadow 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .theme-arcade .arcade-nav-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 0;
+    border-radius: 0 2px 2px 0;
+    background: transparent;
+    transform: translateY(-50%);
+    transition:
+      height 200ms ease,
+      background 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  /* ── Hover: neon red + deep violet glow ─────────────────── */
+  .theme-arcade .arcade-nav-item:hover:not(.arcade-nav-active) {
+    transform: scale(1.02);
+    color: #ffffff !important;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 0, 60, 0.18) 0%,
+      rgba(90, 0, 160, 0.22) 60%,
+      rgba(255, 0, 60, 0.06) 100%
+    ) !important;
+    border-color: rgba(255, 0, 60, 0.45) !important;
+    box-shadow:
+      0 0 12px rgba(255, 0, 60, 0.45),
+      inset 0 0 16px rgba(255, 0, 60, 0.10);
+  }
+
+  .theme-arcade .arcade-nav-item:hover:not(.arcade-nav-active)::before {
+    height: 55%;
+    background: #ff003c;
+    box-shadow: 0 0 10px rgba(255, 0, 60, 0.8), 0 0 20px rgba(255, 0, 60, 0.4);
+  }
+
+  /* Active sidebar nav — violet/pink glow loop */
+  .theme-arcade .arcade-nav-active {
+    background: linear-gradient(
+      90deg,
+      rgba(120, 0, 220, 0.28) 0%,
+      rgba(80, 0, 180, 0.20) 55%,
+      rgba(255, 0, 60, 0.10) 100%
+    ) !important;
+    border: 1px solid rgba(180, 0, 255, 0.40) !important;
+    box-shadow:
+      0 0 16px rgba(160, 0, 255, 0.50),
+      inset 0 0 10px rgba(120, 0, 220, 0.20);
+    animation: arcade-neon-glow-loop 2.4s ease-in-out infinite;
+    color: #ffffff;
+    font-weight: 500;
+  }
+
+  .theme-arcade .arcade-nav-active::before {
+    height: 65%;
+    background: #b000ff;
+    box-shadow: 0 0 12px rgba(176, 0, 255, 0.80), 0 0 22px rgba(176, 0, 255, 0.35);
+  }
+
+  /* ── Game capsule action buttons ─────────────────────────── */
+  .theme-arcade .arcade-capsule {
+    border-radius: 9999px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition:
+      box-shadow 200ms ease,
+      border-color 200ms ease,
+      background-color 200ms ease,
+      color 200ms ease,
+      transform 200ms ease;
+  }
+
+  .theme-arcade .arcade-capsule-primary {
+    border: 1px solid var(--vibe-neon-pink);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 102, 170, 0.28) 0%,
+      rgba(255, 102, 170, 0.1) 100%
+    );
+    color: #ffffff;
+  }
+
+  .theme-arcade .arcade-capsule-primary:hover:not(:disabled) {
+    transform: scale(1.02);
+    box-shadow:
+      0 0 18px rgba(255, 102, 170, 0.55),
+      inset 0 0 12px rgba(255, 102, 170, 0.25);
+    border-color: var(--vibe-neon-pink);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 102, 170, 0.38) 0%,
+      rgba(255, 102, 170, 0.16) 100%
+    );
+  }
+
+  .theme-arcade .arcade-capsule-ghost {
+    border: 1px solid rgba(255, 102, 170, 0.2);
+    background-color: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: color-mix(in srgb, var(--vibe-text) 75%, transparent);
+  }
+
+  .theme-arcade .arcade-capsule-ghost:hover:not(:disabled) {
+    transform: scale(1.02);
+    border-color: var(--vibe-neon-cyan);
+    color: var(--vibe-neon-cyan);
+    box-shadow: 0 0 14px rgba(0, 255, 255, 0.4);
+  }
+
+  /* ── Timeline grid ───────────────────────────────────────── */
+  .theme-arcade .arcade-timeline-hour {
+    border-top-color: var(--vibe-timeline-line);
+  }
+
+  .theme-arcade .arcade-timeline-hour span {
+    color: color-mix(in srgb, var(--vibe-neon-cyan) 45%, var(--vibe-text));
+  }
+
+  .theme-arcade .arcade-timeline-block {
+    background: var(--vibe-glass);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 102, 170, 0.2);
+    border-left: 2px solid var(--vibe-neon-cyan);
+    box-shadow:
+      0 0 8px rgba(0, 255, 255, 0.2),
+      inset 0 0 0 1px rgba(0, 255, 255, 0.12);
+  }
+
+  .theme-arcade .arcade-timeline-block--study {
+    border-left-color: var(--vibe-neon-pink);
+    box-shadow:
+      0 0 10px rgba(255, 102, 170, 0.3),
+      inset 0 0 0 1px rgba(255, 102, 170, 0.15);
+  }
+
+  .theme-arcade .arcade-timeline-block--break {
+    border-left-color: var(--vibe-neon-green);
+    box-shadow:
+      0 0 8px rgba(0, 255, 102, 0.25),
+      inset 0 0 0 1px rgba(0, 255, 102, 0.12);
+  }
+
+  /* ── Metric accent chips ─────────────────────────────────── */
+  .theme-arcade .arcade-metric-accent {
+    color: var(--vibe-neon-pink);
+    text-shadow: 0 0 12px rgba(255, 102, 170, 0.45);
+  }
+
+  .theme-arcade .arcade-badge-success {
+    background-color: rgba(0, 255, 102, 0.12);
+    border: 1px solid rgba(0, 255, 102, 0.45);
+    color: var(--vibe-neon-green);
+  }
+
+  /* ── Active panels & focus rings ───────────────────────────── */
+  .theme-arcade .vibe-panel-active {
+    box-shadow:
+      0 0 15px rgba(255, 102, 170, 0.5),
+      inset 0 0 10px rgba(255, 102, 170, 0.2);
+    animation: arcade-neon-glow-loop 2.4s ease-in-out infinite;
+  }
+
+  .theme-arcade :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 15px rgba(255, 102, 170, 0.5),
+      inset 0 0 10px rgba(255, 102, 170, 0.2);
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     Theme 2: Aesthetic Studio — Complete CSS Architecture
+     All rules strictly scoped under .theme-studio
+     ═══════════════════════════════════════════════════════════ */
+
+  /* ── Body background ─────────────────────────────────────── */
+  body.theme-studio {
+    background-color: var(--vibe-bg) !important;
+    background-image: none !important;
+    color: var(--vibe-text);
+  }
+
+  /* ── Cursor: restore system default, hide custom cursor ───── */
+  .theme-studio,
+  .theme-studio * {
+    cursor: auto !important;
+  }
+
+  .theme-studio .vibe-cursor {
+    display: none !important;
+  }
+
+  /* ── Kill all neon animations ─────────────────────────────── */
+  .theme-studio .arcade-neon-glow,
+  .theme-studio .arcade-neon-breathe,
+  .theme-studio [aria-current='page'],
+  .theme-studio .vibe-panel-active,
+  .theme-studio .arcade-nav-active {
+    animation: none !important;
+  }
+
+  /* ── Workspace / main content area ──────────────────────────
+     Overrides the inline `background-color: transparent !important`
+     set by .theme-arcade .arcade-workspace.
+  ─────────────────────────────────────────────────────────── */
+  .theme-studio .arcade-workspace {
+    background-color: var(--vibe-bg) !important;
+  }
+
+  /* ── Sidebar & top metrics bar: strip glass, go solid ───────
+     These panels use inline `style` props with hardcoded rgba
+     and backdropFilter. CSS can override them using the
+     individual properties with !important.
+  ─────────────────────────────────────────────────────────── */
+  .theme-studio aside,
+  .theme-studio header[class*='shrink-0'] {
+    background: var(--vibe-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: var(--vibe-border) !important;
+    border-right-color: var(--vibe-border) !important;
+    border-bottom-color: var(--vibe-border) !important;
+    box-shadow: var(--studio-shadow-float) !important;
+  }
+
+  /* ── MetricCard inner panels — dark wood glass override ───── */
+  .theme-studio .arcade-card [style*='rgba(0, 0, 0'],
+  .theme-studio [style*='rgba(0, 0, 0, 0.25)'],
+  .theme-studio [style*='rgba(255, 255, 255, 0.05)'] {
+    background: var(--vibe-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: var(--vibe-border) !important;
+  }
+
+  /* ── Panels & cards: dark wood with amber border shadow ────── */
+  .theme-studio .arcade-panel,
+  .theme-studio .arcade-card {
+    background: var(--vibe-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--vibe-border) !important;
+    box-shadow: var(--studio-shadow-card) !important;
+  }
+
+  /* ── Section / page headers ───────────────────────────────── */
+  .theme-studio .arcade-section-header {
+    background: transparent !important;
+    border-bottom: 1px solid var(--vibe-border) !important;
+  }
+
+  .theme-studio .arcade-section-header h2,
+  .theme-studio .arcade-section-header h3 {
+    color: var(--vibe-text); /* warm ivory gleam */
+  }
+
+  /* Secondary / muted labels — warm taupe, not harsh mid-grey */
+  .theme-studio .arcade-section-header p,
+  .theme-studio p.text-vibe-text\/60,
+  .theme-studio .text-vibe-neon-cyan\/70,
+  .theme-studio .text-vibe-neon-cyan\/80 {
+    color: #a08a7c !important; /* warm taupe secondary tone */
+  }
+
+  .theme-studio .text-vibe-text\/60 {
+    color: #a08a7c !important;
+  }
+
+  /* ── Sidebar navigation: dark academia warm hover ────────────
+     Deep chocolate lift on hover with a sharp amber left bar.
+  ─────────────────────────────────────────────────────────── */
+  .theme-studio .arcade-nav-item {
+    border: 1px solid transparent;
+    background: transparent !important;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+    transform: none !important;
+  }
+
+  .theme-studio .arcade-nav-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 0;
+    border-radius: 0 2px 2px 0;
+    background: transparent;
+    transform: translateY(-50%);
+    transition:
+      height 200ms ease,
+      background-color 200ms ease,
+      box-shadow 200ms ease;
+    box-shadow: none;
+  }
+
+  /* Hover: deep chocolate background + sharp amber accent bar */
+  .theme-studio .arcade-nav-item:hover:not(.arcade-nav-active) {
+    background-color: #322824 !important;
+    border-color: rgba(226, 160, 78, 0.15) !important;
+    color: var(--vibe-text) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .theme-studio .arcade-nav-item:hover:not(.arcade-nav-active)::before {
+    height: 50%;
+    background: var(--vibe-accent);
+    box-shadow: 0 0 6px rgba(226, 160, 78, 0.50);
+  }
+
+  /* Active sidebar item — amber glow + amber border */
+  .theme-studio .arcade-nav-active {
+    background-color: rgba(226, 160, 78, 0.08) !important;
+    border: 1px solid rgba(226, 160, 78, 0.25) !important;
+    box-shadow: var(--studio-glow-active) !important;
+    animation: none !important;
+    color: var(--vibe-text) !important;
+    font-weight: 500;
+  }
+
+  .theme-studio .arcade-nav-active::before {
+    height: 60%;
+    background: var(--vibe-accent);
+    box-shadow: 0 0 10px rgba(226, 160, 78, 0.60);
+  }
+
+  /* ── Dropdown / listbox items ─────────────────────────────── */
+  .theme-studio .arcade-dropdown-item {
+    border: 1px solid transparent;
+    background: transparent !important;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+    transform: none !important;
+  }
+
+  .theme-studio .arcade-dropdown-item:hover {
+    background-color: #322824 !important;
+    color: var(--vibe-text) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .theme-studio [role='listbox'] .arcade-dropdown-item--active {
+    background-color: rgba(226, 160, 78, 0.10) !important;
+    color: var(--vibe-text) !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  /* ── Form controls — dark wood inputs ─────────────────────── */
+  .theme-studio select,
+  .theme-studio input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .theme-studio textarea,
+  .theme-studio button:not(.arcade-capsule):not(.arcade-nav-item):not(.arcade-dropdown-item) {
+    background-color: var(--vibe-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--vibe-border) !important;
+    color: var(--vibe-text) !important;
+    box-shadow: none !important;
+  }
+
+  .theme-studio select,
+  .theme-studio input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .theme-studio textarea {
+    border-radius: 0.5rem;
+  }
+
+  .theme-studio select {
+    color-scheme: dark; /* match the dark background */
+  }
+
+  .theme-studio input::placeholder,
+  .theme-studio textarea::placeholder {
+    color: #a08a7c; /* warm taupe placeholder */
+  }
+
+  .theme-studio select option {
+    background-color: #261f1c;
+    color: var(--vibe-text);
+  }
+
+  /* Focus: amber ring instead of espresso */
+  .theme-studio select:focus,
+  .theme-studio input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+  .theme-studio textarea:focus {
+    outline: none;
+    border-color: var(--vibe-accent) !important;
+    box-shadow: 0 0 0 3px rgba(226, 160, 78, 0.18), 0 0 10px rgba(226, 160, 78, 0.15) !important;
+  }
+
+  /* ── Capsule buttons — amber lantern palette ──────────────── */
+  .theme-studio .arcade-capsule {
+    border-radius: 9999px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    transition:
+      background-color 200ms ease,
+      box-shadow 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease;
+    transform: none !important;
+  }
+
+  .theme-studio .arcade-capsule-primary {
+    background-color: var(--vibe-accent) !important;
+    border: 1px solid rgba(226, 160, 78, 0.80) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #1e1815 !important; /* dark text on amber for legibility */
+    font-weight: 600 !important;
+    box-shadow: var(--studio-glow-amber) !important;
+  }
+
+  .theme-studio .arcade-capsule-primary:hover:not(:disabled) {
+    background-color: #f0b85e !important;
+    border-color: rgba(240, 184, 94, 0.90) !important;
+    box-shadow: 0 0 20px rgba(226, 160, 78, 0.50), 0 0 40px rgba(226, 160, 78, 0.18) !important;
+    transform: none !important;
+  }
+
+  .theme-studio .arcade-capsule-ghost {
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid rgba(226, 160, 78, 0.25) !important;
+    color: #a08a7c !important;
+    box-shadow: none !important;
+  }
+
+  .theme-studio .arcade-capsule-ghost:hover:not(:disabled) {
+    background-color: #322824 !important;
+    border-color: rgba(226, 160, 78, 0.40) !important;
+    color: var(--vibe-text) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  /* ── Timeline grid ───────────────────────────────────────── */
+  .theme-studio .arcade-timeline-hour {
+    border-top-color: var(--vibe-timeline-line);
+  }
+
+  .theme-studio .arcade-timeline-hour span {
+    color: #a08a7c; /* warm taupe hour labels */
+  }
+
+  .theme-studio .arcade-timeline-block {
+    background: var(--vibe-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--vibe-border);
+    border-left: 2px solid var(--vibe-accent);
+    box-shadow: var(--studio-shadow-card);
+  }
+
+  .theme-studio .arcade-timeline-block--study {
+    border-left-color: var(--vibe-accent);
+    box-shadow: var(--studio-shadow-card), 0 0 8px rgba(226, 160, 78, 0.12);
+  }
+
+  .theme-studio .arcade-timeline-block--break {
+    border-left-color: #7a9e7e;
+    box-shadow: var(--studio-shadow-card);
+  }
+
+  /* ── Metric accent chips ─────────────────────────────────── */
+  .theme-studio .arcade-metric-accent {
+    color: var(--vibe-accent); /* amber number gleam */
+    text-shadow: 0 0 12px rgba(226, 160, 78, 0.40);
+  }
+
+  .theme-studio .arcade-badge-success {
+    background-color: rgba(122, 158, 126, 0.12);
+    border: 1px solid rgba(122, 158, 126, 0.30);
+    color: #7a9e7e;
+  }
+
+  /* ── Active states: amber candle glow ────────────────────── */
+  .theme-studio [aria-current='page'],
+  .theme-studio .vibe-panel-active {
+    box-shadow: var(--studio-glow-active) !important;
+  }
+
+  /* ── Focus ring: warm amber lamp ring ────────────────────── */
+  .theme-studio :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(226, 160, 78, 0.20), 0 0 12px rgba(226, 160, 78, 0.20) !important;
+  }
 }

@@ -31,8 +31,8 @@ const QUADRANTS = [
   {
     id: "q4", label: "Eliminate",
     sub: "Not Urgent + Not Important",
-    border: "border-idea-muted",
-    badge: "bg-idea-muted/20 text-idea-muted",
+    border: "border-vibe-border",
+    badge: "bg-vibe-text/10 text-vibe-text/40",
     icon: "🗑️",
   },
 ];
@@ -40,24 +40,24 @@ const QUADRANTS = [
 // ─── Single task row ──────────────────────────────────────────
 function TaskRow({ task, onToggle, onDelete }) {
   return (
-    <div className={`group flex items-start gap-2 p-2 rounded-lg transition-all hover:bg-idea-bg ${task.completed ? "opacity-50" : ""}`}>
+    <div className={`group flex items-start gap-2 p-2 rounded-lg transition-all hover:bg-vibe-bg ${task.completed ? "opacity-50" : ""}`}>
       <button
         onClick={onToggle}
-        className="mt-0.5 shrink-0 w-4 h-4 rounded border border-idea-muted flex items-center justify-center hover:border-idea-accent transition-colors"
+        className="mt-0.5 shrink-0 w-4 h-4 rounded border border-vibe-border flex items-center justify-center hover:border-vibe-accent transition-colors"
       >
-        {task.completed && <span className="text-[10px] text-idea-accent">✓</span>}
+        {task.completed && <span className="text-[10px] text-vibe-accent">✓</span>}
       </button>
       <div className="flex-1 min-w-0">
-        <p className={`text-sm text-idea-text leading-snug ${task.completed ? "line-through" : ""}`}>
+        <p className={`text-sm text-vibe-text leading-snug ${task.completed ? "line-through" : ""}`}>
           {task.title}
         </p>
         {task.description && (
-          <p className="text-xs text-idea-subtext mt-0.5 truncate">{task.description}</p>
+          <p className="text-xs text-vibe-text/60 mt-0.5 truncate">{task.description}</p>
         )}
       </div>
       <button
         onClick={onDelete}
-        className="opacity-0 group-hover:opacity-100 text-idea-muted hover:text-red-400 text-xs transition-all shrink-0"
+        className="opacity-0 group-hover:opacity-100 text-vibe-text/40 hover:text-red-400 text-xs transition-all shrink-0"
       >✕</button>
     </div>
   );
@@ -87,7 +87,7 @@ function AddTaskForm({ quadrantId, onAdded }) {
   if (!open) return (
     <button
       onClick={() => setOpen(true)}
-      className="text-xs text-idea-muted hover:text-idea-accent transition-colors mt-1"
+      className="text-xs text-vibe-text/40 hover:text-vibe-accent transition-colors mt-1"
     >
       + Add task
     </button>
@@ -131,9 +131,9 @@ function QuadrantCell({ q, tasks, onToggle, onDelete, onAdded }) {
         <span className="text-lg">{q.icon}</span>
         <div>
           <p className={`text-sm font-bold px-2 py-0.5 rounded-full inline-block ${q.badge}`}>{q.label}</p>
-          <p className="text-[10px] text-idea-muted mt-0.5">{q.sub}</p>
+          <p className="text-[10px] text-vibe-text/40 mt-0.5">{q.sub}</p>
         </div>
-        <span className="ml-auto text-[10px] text-idea-subtext font-mono">
+        <span className="ml-auto text-[10px] text-vibe-text/60 font-mono">
           {qTasks.filter(t => !t.completed).length} left
         </span>
       </div>
@@ -141,7 +141,7 @@ function QuadrantCell({ q, tasks, onToggle, onDelete, onAdded }) {
       {/* Tasks */}
       <div className="flex-1 space-y-0.5">
         {qTasks.length === 0 && (
-          <p className="text-idea-muted text-xs text-center py-4">No tasks</p>
+          <p className="text-vibe-text/40 text-xs text-center py-4">No tasks</p>
         )}
         {qTasks.map(t => (
           <TaskRow
@@ -185,10 +185,10 @@ export default function EisenhowerMatrix() {
   return (
     <div className="space-y-4">
       {/* Stats bar */}
-      <div className="flex gap-4 text-xs text-idea-subtext">
-        <span>Total: <strong className="text-idea-text">{allTasks.length}</strong></span>
+      <div className="flex gap-4 text-xs text-vibe-text/60">
+        <span>Total: <strong className="text-vibe-text">{allTasks.length}</strong></span>
         <span>Done: <strong className="text-green-400">{allTasks.filter(t => t.completed).length}</strong></span>
-        <span>Remaining: <strong className="text-idea-accent">{allTasks.filter(t => !t.completed).length}</strong></span>
+        <span>Remaining: <strong className="text-vibe-accent">{allTasks.filter(t => !t.completed).length}</strong></span>
       </div>
 
       {/* 2×2 grid */}

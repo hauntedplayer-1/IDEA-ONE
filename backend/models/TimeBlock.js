@@ -40,7 +40,7 @@ const timeBlockSchema = new mongoose.Schema(
     },
     color: {
       type: String,
-      default: "#7c6af7",   // matches --idea-accent
+      default: "#ff66aa",   // matches --vibe-accent (Arcade Rhythm)
     },
     completed: {
       type: Boolean,

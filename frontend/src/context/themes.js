@@ -1,26 +1,20 @@
 export const THEMES = {
-  'lofi-cafe': {
-    id: 'lofi-cafe',
-    label: 'Lofi Cafe',
-    description: 'Warm, earthy tones with cozy amber accents',
+  'arcade-rhythm': {
+    id: 'arcade-rhythm',
+    className: 'theme-arcade',
+    label: 'Arcade Rhythm',
+    description: 'osu! pink neon on pitch-dark arcade panels',
   },
-  cyberpunk: {
-    id: 'cyberpunk',
-    label: 'Cyberpunk',
-    description: 'Deep dark neon purple with cyan highlights',
-  },
-  'minimalist-zen': {
-    id: 'minimalist-zen',
-    label: 'Minimalist Zen',
-    description: 'Clean whites and soft charcoal text',
-  },
-  'space-nebula': {
-    id: 'space-nebula',
-    label: 'Space Nebula',
-    description: 'Midnight blue with deep violet accents',
+  'aesthetic-studio': {
+    id: 'aesthetic-studio',
+    className: 'theme-studio',
+    label: 'Aesthetic Studio',
+    description: 'Warm studio workspace with soft neutral accents',
   },
 };
 
 export const THEME_IDS = Object.keys(THEMES);
 
-export const DEFAULT_THEME = 'lofi-cafe';
+export const THEME_CLASS_NAMES = THEME_IDS.map((id) => THEMES[id].className);
+
+export const DEFAULT_THEME = 'arcade-rhythm';

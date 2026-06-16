@@ -3,17 +3,28 @@ import ThemeSwitcher from './ThemeSwitcher';
 
 export default function Sidebar({ activeId, onNavigate }) {
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-theme-border bg-theme-surface/80 backdrop-blur-sm transition-all duration-300">
-      <div className="border-b border-theme-border px-5 py-6">
+    <aside
+      className="flex h-full w-64 shrink-0 flex-col transition-all duration-vibe"
+      style={{
+        background: 'rgba(0, 0, 0, 0.22)',
+        backdropFilter: 'blur(24px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+        borderRight: '1px solid rgba(255, 255, 255, 0.07)',
+      }}
+    >
+      <div
+        className="px-5 py-6"
+        style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.07)' }}
+      >
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-accent text-lg font-bold text-theme-accent-fg shadow-theme-glow transition-all duration-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-vibe-neon-pink text-lg font-bold text-white shadow-vibe-glow-pink transition-all duration-vibe">
             I
           </div>
           <div>
-            <h1 className="text-base font-semibold tracking-tight text-theme-text">
-              Idea<span className="text-theme-accent">-One</span>
+            <h1 className="text-base font-semibold tracking-tight text-vibe-text">
+              Idea<span className="text-vibe-neon-pink">-One</span>
             </h1>
-            <p className="text-xs text-theme-subtext">Study Environment</p>
+            <p className="text-xs text-vibe-neon-cyan/70">Study Environment</p>
           </div>
         </div>
       </div>
@@ -29,17 +40,17 @@ export default function Sidebar({ activeId, onNavigate }) {
                   type="button"
                   onClick={() => onNavigate(id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-all duration-300 ${
+                  className={`arcade-nav-item flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-left text-sm transition-all duration-vibe ${
                     isActive
-                      ? 'bg-theme-accent/15 font-medium text-theme-text shadow-theme-glow'
-                      : 'text-theme-subtext hover:bg-theme-muted/15 hover:text-theme-text'
+                      ? 'arcade-nav-active'
+                      : 'text-vibe-text/60'
                   }`}
                 >
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs transition-all duration-300 ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs transition-all duration-vibe ${
                       isActive
-                        ? 'bg-theme-accent/20 text-theme-accent'
-                        : 'bg-theme-muted/20 text-theme-subtext'
+                        ? 'bg-vibe-neon-pink/25 text-vibe-neon-pink shadow-vibe-glow-pink'
+                        : 'bg-vibe-border-solid text-vibe-text/60'
                     }`}
                     aria-hidden
                   >
@@ -53,8 +64,11 @@ export default function Sidebar({ activeId, onNavigate }) {
         </ul>
       </nav>
 
-      <div className="border-t border-theme-border p-4">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-theme-subtext">
+      <div
+        className="p-4"
+        style={{ borderTop: '1px solid rgba(255, 255, 255, 0.07)' }}
+      >
+        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-vibe-neon-cyan/60">
           Vibe
         </p>
         <ThemeSwitcher />

@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_THEME, THEME_IDS, THEMES } from './themes';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import VibeCursor from '../components/layout/VibeCursor';
+import { DEFAULT_THEME, THEME_CLASS_NAMES, THEME_IDS, THEMES } from './themes';
 
-const STORAGE_KEY = 'idea-one-theme';
+const STORAGE_KEY = 'idea-one-vibe';
 
 const ThemeContext = createContext(null);
 
@@ -14,15 +15,27 @@ function readStoredTheme() {
   }
 }
 
+function applyThemeClass(themeId) {
+  const themeClass = THEMES[themeId].className;
+
+  for (const el of [document.documentElement, document.body]) {
+    THEME_CLASS_NAMES.forEach((name) => el.classList.remove(name));
+    el.classList.add(themeClass);
+  }
+
+  document.documentElement.classList.toggle('dark', themeId === 'arcade-rhythm');
+}
+
 export function ThemeProvider({ children }) {
   const [themeId, setThemeId] = useState(readStoredTheme);
 
   const theme = THEMES[themeId];
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = themeId;
-    document.documentElement.classList.toggle('dark', themeId !== 'minimalist-zen');
+  useLayoutEffect(() => {
+    applyThemeClass(themeId);
+  }, [themeId]);
 
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, themeId);
     } catch {
@@ -36,25 +49,24 @@ export function ThemeProvider({ children }) {
     }
   }, []);
 
-  const cycleTheme = useCallback(() => {
-    const index = THEME_IDS.indexOf(themeId);
-    const next = THEME_IDS[(index + 1) % THEME_IDS.length];
-    setThemeId(next);
-  }, [themeId]);
-
   const value = useMemo(
     () => ({
       themeId,
       theme,
       themes: THEMES,
       themeIds: THEME_IDS,
+      themeClass: theme.className,
       setTheme,
-      cycleTheme,
     }),
-    [themeId, theme, setTheme, cycleTheme],
+    [themeId, theme],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>
+      <VibeCursor />
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {
@@ -63,4 +75,8 @@ export function useTheme() {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
   return context;
+}
+
+if (typeof document !== 'undefined') {
+  applyThemeClass(readStoredTheme());
 }

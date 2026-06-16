@@ -18,16 +18,16 @@ function EntryItem({ entry, selected, onSelect }) {
     <button
       onClick={() => onSelect(entry)}
       className={`w-full text-left px-3 py-2.5 rounded-lg transition-all ${
-        selected ? "bg-idea-accent/10 border border-idea-accent/40" : "hover:bg-idea-bg border border-transparent"
+        selected ? "bg-vibe-accent/10 border border-vibe-accent/40" : "hover:bg-vibe-bg border border-transparent"
       }`}
     >
       <div className="flex items-center gap-2">
         <span className="text-lg">{entry.mood}</span>
         <div className="flex-1 min-w-0">
-          <p className="text-idea-text text-sm font-medium truncate">
+          <p className="text-vibe-text text-sm font-medium truncate">
             {entry.title || formatDate(entry.date)}
           </p>
-          <p className="text-idea-muted text-[10px]">
+          <p className="text-vibe-text/40 text-[10px]">
             {formatDate(entry.date)} · {entry.wordCount} words
           </p>
         </div>
@@ -39,12 +39,12 @@ function EntryItem({ entry, selected, onSelect }) {
 // ─── Markdown renderer ────────────────────────────────────────
 function MarkdownPreview({ content }) {
   return (
-    <div className="prose prose-sm prose-invert max-w-none text-idea-text
-      prose-headings:text-idea-text prose-headings:font-semibold
-      prose-p:text-idea-subtext prose-p:leading-relaxed
-      prose-strong:text-idea-text prose-code:text-idea-accent
-      prose-blockquote:border-idea-accent prose-blockquote:text-idea-subtext
-      prose-li:text-idea-subtext">
+    <div className="prose prose-sm prose-invert max-w-none text-vibe-text
+      prose-headings:text-vibe-text prose-headings:font-semibold
+      prose-p:text-vibe-text/60 prose-p:leading-relaxed
+      prose-strong:text-vibe-text prose-code:text-vibe-accent
+      prose-blockquote:border-vibe-accent prose-blockquote:text-vibe-text/60
+      prose-li:text-vibe-text/60">
       <ReactMarkdown>{content || "*Nothing written yet…*"}</ReactMarkdown>
     </div>
   );
@@ -133,7 +133,7 @@ function EditorPane({ date, onSaved }) {
           )
           : (
             <textarea
-              className="w-full h-full min-h-[320px] px-4 py-3 rounded-xl bg-idea-surface border border-idea-muted text-idea-text text-sm font-mono leading-relaxed placeholder:text-idea-muted focus:outline-none focus:border-idea-accent transition-colors resize-none"
+              className="w-full h-full min-h-[320px] px-4 py-3 rounded-xl bg-vibe-surface border border-vibe-border text-vibe-text text-sm font-mono leading-relaxed placeholder:text-vibe-text/40 focus:outline-none focus:border-vibe-accent transition-colors resize-none"
               placeholder={`# What's on your mind today?\n\nSupports **Markdown** formatting.\n- Lists\n- *Emphasis*\n- \`code\``}
               value={form.content}
               onChange={handleChange("content")}
@@ -143,7 +143,7 @@ function EditorPane({ date, onSaved }) {
       </div>
 
       {/* Word count */}
-      <p className="text-idea-muted text-[10px] text-right">
+      <p className="text-vibe-text/40 text-[10px] text-right">
         {form.content.trim().split(/\s+/).filter(Boolean).length} words
       </p>
     </div>
@@ -163,7 +163,7 @@ export default function DiaryEditor() {
   return (
     <div className="grid grid-cols-[220px_1fr] gap-5 h-[600px]">
       {/* Sidebar — entry list */}
-      <div className="flex flex-col gap-1 overflow-y-auto border-r border-idea-muted/30 pr-4">
+      <div className="flex flex-col gap-1 overflow-y-auto border-r border-vibe-border/30 pr-4">
         <div className="mb-3">
           <Input
             type="date"
@@ -188,7 +188,7 @@ export default function DiaryEditor() {
 
       {/* Editor */}
       <div className="overflow-y-auto">
-        <p className="text-idea-subtext text-xs mb-3">{formatDate(selectedDate)}</p>
+        <p className="text-vibe-text/60 text-xs mb-3">{formatDate(selectedDate)}</p>
         <EditorPane date={selectedDate} onSaved={refetch} />
       </div>
     </div>

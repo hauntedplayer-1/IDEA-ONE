@@ -27,10 +27,10 @@ function DashboardView() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <p className="text-xs font-medium uppercase tracking-wider text-theme-subtext">Workspace</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-theme-text">Dashboard</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-theme-subtext">
+      <header className="arcade-section-header -mx-8 px-8 pb-5 pt-1">
+        <p className="text-xs font-medium uppercase tracking-wider text-vibe-neon-cyan/80">Workspace</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-vibe-text">Dashboard</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-vibe-text/60">
           Your productivity hub — track focus time, completed tasks, and daily momentum.
         </p>
       </header>
@@ -38,8 +38,8 @@ function DashboardView() {
       <MetricsPanel />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-2xl border border-dashed border-theme-border bg-theme-surface/30 p-8 text-center transition-all duration-300">
-          <p className="text-sm text-theme-subtext">
+        <div className="arcade-card rounded-2xl border border-vibe-border-solid bg-vibe-surface p-8 text-center transition-all duration-vibe">
+          <p className="text-sm text-vibe-text/60">
             Use the sidebar to open Kanban, Eisenhower, Diary, and other study tools.
             Metrics sync automatically when you complete tasks or focus sessions.
           </p>
@@ -53,23 +53,23 @@ function DashboardView() {
 function PlaceholderView({ activeItem }) {
   return (
     <div className="flex h-full flex-col">
-      <header className="border-b border-theme-border pb-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-theme-subtext">Workspace</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-theme-text">
+      <header className="arcade-section-header -mx-8 border-b border-vibe-border-solid px-8 pb-6 pt-1">
+        <p className="text-xs font-medium uppercase tracking-wider text-vibe-neon-cyan/80">Workspace</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-vibe-text">
           {activeItem.label}
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-theme-subtext">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-vibe-text/60">
           Coming soon in a future phase of the MVP prototype.
         </p>
       </header>
 
       <div className="flex flex-1 items-center justify-center py-12">
-        <div className="w-full max-w-xl rounded-2xl border border-dashed border-theme-border bg-theme-surface/40 p-10 text-center transition-all duration-300">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-theme-accent/15 text-2xl text-theme-accent">
+        <div className="arcade-card w-full max-w-xl rounded-2xl border border-vibe-border-solid bg-vibe-surface p-10 text-center transition-all duration-vibe">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-vibe-neon-pink/15 text-2xl text-vibe-neon-pink shadow-vibe-glow-pink">
             {activeItem.icon}
           </div>
-          <p className="text-lg font-medium text-theme-text">{activeItem.label}</p>
-          <p className="mt-2 text-sm text-theme-subtext">This module is on the roadmap.</p>
+          <p className="text-lg font-medium text-vibe-text">{activeItem.label}</p>
+          <p className="mt-2 text-sm text-vibe-text/60">This module is on the roadmap.</p>
         </div>
       </div>
     </div>
@@ -85,9 +85,9 @@ function ToolView({ activeId, activeItem }) {
 
   return (
     <div className="space-y-4">
-      <header>
-        <p className="text-xs font-medium uppercase tracking-wider text-theme-subtext">Workspace</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-theme-text">
+      <header className="arcade-section-header -mx-8 px-8 pb-4 pt-1">
+        <p className="text-xs font-medium uppercase tracking-wider text-vibe-neon-cyan/80">Workspace</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-vibe-text">
           {activeItem.label}
         </h2>
       </header>
@@ -110,7 +110,7 @@ function PanelContent({ activeId }) {
 
 export default function ContentPanel({ activeId }) {
   return (
-    <main className="min-w-0 flex-1 overflow-y-auto bg-theme-bg transition-all duration-300">
+    <main className="arcade-workspace min-w-0 flex-1 overflow-y-auto transition-all duration-vibe">
       <div className="mx-auto max-w-6xl px-8 py-6">
         <PanelContent activeId={activeId} />
       </div>

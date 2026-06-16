@@ -9,10 +9,10 @@ function ViewportGuard({ children }) {
     <>
       <div className="hidden h-full lg:flex">{children}</div>
 
-      <div className="flex h-full items-center justify-center bg-theme-bg px-6 lg:hidden">
+      <div className="relative z-10 flex h-full items-center justify-center px-6 lg:hidden">
         <div className="max-w-sm text-center">
-          <p className="text-lg font-semibold text-theme-text">Desktop only</p>
-          <p className="mt-2 text-sm text-theme-subtext">
+          <p className="text-lg font-semibold text-vibe-text">Desktop only</p>
+          <p className="mt-2 text-sm text-vibe-text/60">
             Idea-One is designed for laptop and desktop viewports (1024px and wider).
             Please resize your window or switch to a larger screen.
           </p>
@@ -28,8 +28,16 @@ export default function AppLayout() {
 
   return (
     <ViewportGuard>
-      <div className="flex h-full w-full flex-col transition-all duration-300">
-        <div className="hidden shrink-0 border-b border-theme-border bg-theme-surface/50 px-6 py-3 lg:block">
+      <div className="relative z-10 flex h-full w-full flex-col transition-all duration-300">
+        <div
+          className="hidden shrink-0 border-b px-6 py-3 lg:block"
+          style={{
+            background: 'rgba(0, 0, 0, 0.22)',
+            backdropFilter: 'blur(24px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+          }}
+        >
           <MetricsPanel compact />
         </div>
 
@@ -45,7 +53,7 @@ export default function AppLayout() {
                 <button
                   type="button"
                   onClick={() => setTimerOpen(false)}
-                  className="mb-2 ml-auto block rounded-lg border border-theme-border bg-theme-surface px-2 py-1 text-xs text-theme-subtext transition-all duration-300 hover:text-theme-text"
+                  className="arcade-capsule arcade-capsule-ghost mb-2 ml-auto block px-3 py-1 text-xs text-vibe-text/60 transition-all duration-vibe hover:text-vibe-text"
                 >
                   Minimize
                 </button>
@@ -55,7 +63,7 @@ export default function AppLayout() {
               <button
                 type="button"
                 onClick={() => setTimerOpen(true)}
-                className="rounded-full border border-theme-border bg-theme-surface px-4 py-2.5 text-sm font-medium text-theme-text shadow-theme-lg transition-all duration-300 hover:border-theme-accent"
+                className="arcade-capsule arcade-capsule-primary arcade-neon-glow px-5 py-2.5 text-sm font-medium text-white transition-all duration-vibe"
               >
                 Focus Timer
               </button>
