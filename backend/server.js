@@ -13,8 +13,26 @@ connectDB();
 // ─── App Initialisation ──────────────────────────────────────
 const app = express();
 
+// ─── CORS ────────────────────────────────────────────────────
+const allowedOrigins = [
+  "http://localhost:5173",   // Vite dev server (default)
+  "http://localhost:3000",   // Alternative local dev port
+  "https://ideaone1.vercel.app",  // Live Vercel frontend
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (e.g. curl, Postman, server-to-server)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      callback(new Error(`CORS: origin '${origin}' not allowed`));
+    },
+    credentials: true,
+  })
+);
+
 // ─── Core Middleware ─────────────────────────────────────────
-app.use(cors());               // Allow cross-origin requests from the React dev server
 app.use(express.json({ limit: '50mb' }));       // Parse incoming JSON bodies (PDF base64 payloads)
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
