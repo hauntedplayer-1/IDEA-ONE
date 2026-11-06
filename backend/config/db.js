@@ -2,28 +2,34 @@ const mongoose = require("mongoose");
 
 /**
  * connectDB — Establishes a Mongoose connection to MongoDB Atlas.
- * In production, exits on failure. In development, logs a warning and
- * lets the API boot so routes can be exercised without a live cluster.
+ * Production startup fails when the database cannot be reached so Render
+ * does not report a healthy service that cannot serve its API.
  */
 const connectDB = async () => {
   const uri = process.env.MONGO_URI;
 
   if (!uri) {
-    console.warn("⚠️  MONGO_URI is not set — running without a database");
-    return;
+    const message = "MONGO_URI is not set";
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(message);
+    }
+    console.warn(`⚠️  ${message} — running without a database`);
+    return false;
   }
 
   try {
     const conn = await mongoose.connect(uri);
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    return true;
   } catch (error) {
     console.error(`❌ MongoDB Connection Error: ${error.message}`);
 
     if (process.env.NODE_ENV === "production") {
-      process.exit(1);
+      throw error;
     }
 
     console.warn("⚠️  Continuing without database in development mode");
+    return false;
   }
 };
 

@@ -7,17 +7,21 @@ const connectDB = require("./config/db");
 const apiRouter = require("./routes/index");
 const errorHandler = require("./middleware/errorHandler");
 
-// ─── Connect to MongoDB ──────────────────────────────────────
-connectDB();
-
 // ─── App Initialisation ──────────────────────────────────────
 const app = express();
 
 // ─── CORS ────────────────────────────────────────────────────
-const allowedOrigins = [
+const defaultOrigins = [
   "http://localhost:5173",   // Vite dev server (default)
   "http://localhost:3000",   // Alternative local dev port
   "https://ideaone1.vercel.app",  // Live Vercel frontend
+];
+const allowedOrigins = [
+  ...defaultOrigins,
+  ...(process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
 ];
 
 app.use(
@@ -44,13 +48,30 @@ app.get("/", (req, res) => {
   res.json({ message: "Welcome to Idea-One API 🧠" });
 });
 
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: "Route not found" });
+});
+
 // ─── Global Error Handler (must be last) ─────────────────────
 app.use(errorHandler);
 
 // ─── Start Server ─────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Idea-One server running on http://localhost:${PORT}`);
-  console.log(`   Environment : ${process.env.NODE_ENV || "development"}`);
-  console.log(`   Health check: http://localhost:${PORT}/api/health`);
-});
+const PORT = Number(process.env.PORT) || 5000;
+
+async function startServer() {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`🚀 Idea-One server running on http://localhost:${PORT}`);
+      console.log(`   Environment : ${process.env.NODE_ENV || "development"}`);
+      console.log(`   Health check: http://localhost:${PORT}/api/health`);
+    });
+  } catch (error) {
+    console.error(`❌ Server startup failed: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+if (require.main === module) startServer();
+
+module.exports = { app, startServer };

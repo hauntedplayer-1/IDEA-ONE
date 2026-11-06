@@ -17,16 +17,21 @@ const errorHandler = (err, req, res, next) => {
     message = Object.values(err.errors)
       .map((e) => e.message)
       .join("; ");
+  } else if (err.name === "CastError" || err instanceof SyntaxError) {
+    statusCode = 400;
+    message = err.name === "CastError" ? `Invalid ${err.path}` : "Invalid JSON payload";
   } else if (err.code === 11000) {
     statusCode = 409;
     message = "A record with that key already exists";
   }
 
-  res.status(statusCode).json({
+  const response = {
     success: false,
     message,
-    stack: process.env.NODE_ENV === "production" ? undefined : err.stack,
-  });
+  };
+  if (process.env.NODE_ENV !== "production") response.stack = err.stack;
+
+  res.status(statusCode).json(response);
 };
 
 module.exports = errorHandler;

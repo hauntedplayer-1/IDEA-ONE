@@ -53,6 +53,11 @@ npm install
 npm run dev             # Starts on http://localhost:5000
 ```
 
+For Render, set the service root directory to `backend`, use `npm install` as
+the build command, and `npm start` as the start command. Configure `MONGO_URI`
+and `NODE_ENV=production`; set `CORS_ORIGINS` to a comma-separated list of the
+Vercel production URL plus any Vercel preview or custom domains.
+
 ### Frontend
 ```bash
 cd frontend
