@@ -1,76 +1,94 @@
-import { useState } from 'react';
-import { DEFAULT_NAV_ID } from '../../config/navigation';
-import { FocusTimer, MetricsPanel } from '../metrics';
+import { useEffect, useRef, useState } from 'react';
+import { DEFAULT_NAV_ID, NAV_ITEMS } from '../../config/navigation';
 import ContentPanel from './ContentPanel';
+import Icon from './Icon';
 import Sidebar from './Sidebar';
-
-function ViewportGuard({ children }) {
-  return (
-    <>
-      <div className="hidden h-full lg:flex">{children}</div>
-
-      <div className="relative z-10 flex h-full items-center justify-center px-6 lg:hidden">
-        <div className="max-w-sm text-center">
-          <p className="text-lg font-semibold text-vibe-text">Desktop only</p>
-          <p className="mt-2 text-sm text-vibe-text/60">
-            Idea-One is designed for laptop and desktop viewports (1024px and wider).
-            Please resize your window or switch to a larger screen.
-          </p>
-        </div>
-      </div>
-    </>
-  );
-}
+import ThemeSwitcher from './ThemeSwitcher';
+import { useFocusTimer } from '../metrics/useFocusTimer';
 
 export default function AppLayout() {
   const [activeId, setActiveId] = useState(DEFAULT_NAV_ID);
-  const [timerOpen, setTimerOpen] = useState(false);
+  const [date, setDate] = useState(() => new Date());
+  const mobileMenu = useRef(null);
+  const profile = useRef(null);
+  const main = useRef(null);
+  const timer = useFocusTimer();
+  const activeItem = NAV_ITEMS.find(({ id }) => id === activeId);
+
+  useEffect(() => {
+    const update = setInterval(() => setDate(new Date()), 60_000);
+    const desktop = window.matchMedia('(min-width: 900px)');
+    const closeOnDesktop = (event) => {
+      if (event.matches) mobileMenu.current?.close();
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => {
+      clearInterval(update);
+      desktop.removeEventListener('change', closeOnDesktop);
+    };
+  }, []);
+
+  const navigate = (id) => {
+    mobileMenu.current?.close();
+    profile.current?.close();
+    if (id === activeId) return;
+    setActiveId(id);
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  };
 
   return (
-    <ViewportGuard>
-      <div className="relative z-10 flex h-full w-full flex-col transition-all duration-300">
-        <div
-          className="hidden shrink-0 border-b px-6 py-3 lg:block"
-          style={{
-            background: 'rgba(0, 0, 0, 0.22)',
-            backdropFilter: 'blur(24px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
-          }}
-        >
-          <MetricsPanel compact />
-        </div>
-
-        <div className="flex min-h-0 flex-1">
-          <Sidebar activeId={activeId} onNavigate={setActiveId} />
-          <ContentPanel activeId={activeId} />
-        </div>
-
-        <div className="pointer-events-none fixed bottom-6 right-6 z-30 hidden lg:block">
-          <div className="pointer-events-auto">
-            {timerOpen ? (
-              <div className="w-72">
-                <button
-                  type="button"
-                  onClick={() => setTimerOpen(false)}
-                  className="arcade-capsule arcade-capsule-ghost mb-2 ml-auto block px-3 py-1 text-xs text-vibe-text/60 transition-all duration-vibe hover:text-vibe-text"
-                >
-                  Minimize
-                </button>
-                <FocusTimer compact />
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setTimerOpen(true)}
-                className="arcade-capsule arcade-capsule-primary arcade-neon-glow px-5 py-2.5 text-sm font-medium text-white transition-all duration-vibe"
-              >
-                Focus Timer
-              </button>
-            )}
-          </div>
-        </div>
+    <div className="app-shell">
+      <a href="#workspace" className="skip-link">Skip to workspace</a>
+      <div className="desktop-nav">
+        <Sidebar activeId={activeId} onNavigate={navigate} />
       </div>
-    </ViewportGuard>
+      <dialog className="mobile-nav" ref={mobileMenu} aria-label="Workspace navigation"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+        <Sidebar activeId={activeId} onNavigate={navigate} onClose={() => mobileMenu.current.close()} />
+      </dialog>
+      <div className="app-main">
+        <header className="topbar">
+          <div className="topbar-title">
+            <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation"
+              aria-haspopup="dialog" onClick={() => mobileMenu.current.showModal()}><Icon name="menu" /></button>
+            <span>{activeItem.label}</span>
+          </div>
+          <div className="topbar-actions">
+            {activeId !== 'dashboard' && (
+              <button type="button" className="icon-button" aria-label="Open focus timer" title="Focus timer"
+                onClick={() => navigate('dashboard')}><Icon name="timer" size={18} /></button>
+            )}
+            <time className="topbar-date" dateTime={date.toLocaleDateString('sv-SE')}>
+              <Icon name="calendar" size={16} />
+              {date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </time>
+            <ThemeSwitcher />
+            <button type="button" className="profile-button" aria-label="Open workspace profile"
+              aria-haspopup="dialog" onClick={() => profile.current.showModal()}>
+              <Icon name="user" size={18} />
+            </button>
+          </div>
+        </header>
+        <main id="workspace" ref={main} tabIndex={-1} className="workspace">
+          <ContentPanel key={activeId} activeItem={activeItem} date={date} onNavigate={navigate} timer={timer} />
+        </main>
+      </div>
+      <dialog ref={profile} className="profile-dialog paper-card" aria-labelledby="profile-title"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+        <div className="profile-inner">
+          <div className="flex justify-between items-center gap-3">
+            <div className="brand-mark"><Icon name="user" /></div>
+            <button type="button" className="icon-button" aria-label="Close profile" onClick={() => profile.current.close()}>
+              <Icon name="close" />
+            </button>
+          </div>
+          <p className="eyebrow mt-5">Profile</p>
+          <h2 id="profile-title">Personal workspace</h2>
+          <p>Your study journal, focus sessions, and tools are collected here.</p>
+          <button type="button" className="btn btn-ghost mt-5" onClick={() => navigate('dashboard')}>View dashboard <Icon name="arrow" size={16} /></button>
+        </div>
+      </dialog>
+    </div>
   );
 }

@@ -1,208 +1,113 @@
-import { useState } from "react";
-import { useApi, useMutation } from "../../hooks/useApi";
-import { useProductivity } from "../../context/ProductivityContext";
-import { eisenhowerApi } from "../../lib/api";
-import { buildEisenhowerTaskPayload } from "../../lib/payloads";
-import { Spinner, ErrorBanner, EmptyState, Input, Textarea, Btn, Card } from "./ui";
+import { useRef, useState } from 'react';
+import { useApi, useMutation } from '../../hooks/useApi';
+import { useProductivity } from '../../context/ProductivityContext';
+import { eisenhowerApi } from '../../lib/api';
+import { buildEisenhowerTaskPayload } from '../../lib/payloads';
+import Icon from '../layout/Icon';
+import { Spinner, ErrorBanner, Field, Input, Textarea, Select, Btn, Card } from './ui';
 
-// ─── Quadrant metadata ────────────────────────────────────────
 const QUADRANTS = [
-  {
-    id: "q1", label: "Do First",
-    sub: "Urgent + Important",
-    border: "border-red-500/40",
-    badge: "bg-red-500/15 text-red-400",
-    icon: "🔥",
-  },
-  {
-    id: "q2", label: "Schedule",
-    sub: "Not Urgent + Important",
-    border: "border-blue-500/40",
-    badge: "bg-blue-500/15 text-blue-400",
-    icon: "📅",
-  },
-  {
-    id: "q3", label: "Delegate",
-    sub: "Urgent + Not Important",
-    border: "border-yellow-500/40",
-    badge: "bg-yellow-500/15 text-yellow-400",
-    icon: "🤝",
-  },
-  {
-    id: "q4", label: "Eliminate",
-    sub: "Not Urgent + Not Important",
-    border: "border-vibe-border",
-    badge: "bg-vibe-text/10 text-vibe-text/40",
-    icon: "🗑️",
-  },
+  { id: 'q1', label: 'Do first', description: 'Urgent and important', tone: 'terra' },
+  { id: 'q2', label: 'Schedule', description: 'Important and can wait', tone: 'sage' },
+  { id: 'q3', label: 'Delegate', description: 'Urgent with lower importance', tone: 'coffee' },
+  { id: 'q4', label: 'Eliminate', description: 'Low urgency and importance', tone: 'coffee' },
 ];
 
-// ─── Single task row ──────────────────────────────────────────
-function TaskRow({ task, onToggle, onDelete }) {
+function TaskRow({ task, onToggle, onDelete, busy }) {
   return (
-    <div className={`group flex items-start gap-2 p-2 rounded-lg transition-all hover:bg-vibe-bg ${task.completed ? "opacity-50" : ""}`}>
-      <button
-        onClick={onToggle}
-        className="mt-0.5 shrink-0 w-4 h-4 rounded border border-vibe-border flex items-center justify-center hover:border-vibe-accent transition-colors"
-      >
-        {task.completed && <span className="text-[10px] text-vibe-accent">✓</span>}
+    <div className="task-card matrix-task interactive-card">
+      <button type="button" className="small-action" aria-pressed={task.completed}
+        aria-label={`Mark ${task.title} ${task.completed ? 'incomplete' : 'complete'}`} disabled={busy} onClick={onToggle}>
+        {task.completed && <Icon name="check" size={15} />}
       </button>
-      <div className="flex-1 min-w-0">
-        <p className={`text-sm text-vibe-text leading-snug ${task.completed ? "line-through" : ""}`}>
-          {task.title}
-        </p>
-        {task.description && (
-          <p className="text-xs text-vibe-text/60 mt-0.5 truncate">{task.description}</p>
-        )}
+      <div className="min-w-0 flex-1">
+        <h4 className={task.completed ? 'line-through' : ''}>{task.title}</h4>
+        {task.description && <p>{task.description}</p>}
       </div>
-      <button
-        onClick={onDelete}
-        className="opacity-0 group-hover:opacity-100 text-vibe-text/40 hover:text-red-400 text-xs transition-all shrink-0"
-      >✕</button>
+      <button type="button" className="small-action danger-action" aria-label={`Delete ${task.title}`}
+        disabled={busy} onClick={onDelete}><Icon name="close" size={15} /></button>
     </div>
   );
 }
 
-// ─── Add Task form (inline per quadrant) ─────────────────────
-function AddTaskForm({ quadrantId, onAdded }) {
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "" });
-  const [localError, setLocalError] = useState("");
-
+function AddTaskForm({ quadrant, onAdded, onCancel }) {
+  const [form, setForm] = useState({ title: '', description: '', quadrant });
   const { mutate, loading, error } = useMutation(
-    (payload) => eisenhowerApi.createTask(payload),
-    { onSuccess: (d) => { onAdded(d); setOpen(false); setForm({ title: "", description: "" }); setLocalError(""); } }
+    () => eisenhowerApi.createTask(buildEisenhowerTaskPayload(form)),
+    { onSuccess: onAdded }
   );
-
-  const handleSubmit = () => {
-    try {
-      setLocalError("");
-      const payload = buildEisenhowerTaskPayload({ ...form, quadrant: quadrantId });
-      mutate(payload);
-    } catch (err) {
-      setLocalError(err.message);
-    }
-  };
-
-  if (!open) return (
-    <button
-      onClick={() => setOpen(true)}
-      className="text-xs text-vibe-text/40 hover:text-vibe-accent transition-colors mt-1"
-    >
-      + Add task
-    </button>
-  );
+  const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
   return (
-    <div className="mt-2 space-y-1.5">
-      <Input
-        name="title"
-        placeholder="Task title *"
-        value={form.title}
-        onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-        onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-      />
-      <Textarea
-        name="description"
-        rows={1}
-        placeholder="Description / notes (optional)"
-        value={form.description}
-        onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-      />
-      {(localError || error) && <p className="text-red-400 text-[10px]">{localError || error}</p>}
-      <div className="flex gap-1">
-        <Btn onClick={handleSubmit} disabled={loading || !form.title.trim()}>
-          {loading ? "…" : "Add"}
-        </Btn>
-        <Btn variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn>
-      </div>
-    </div>
-  );
-}
-
-// ─── Quadrant cell ────────────────────────────────────────────
-function QuadrantCell({ q, tasks, onToggle, onDelete, onAdded }) {
-  const qTasks = tasks.filter(t => t.quadrant === q.id);
-
-  return (
-    <Card className={`border ${q.border} p-4 flex flex-col min-h-[220px]`}>
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-lg">{q.icon}</span>
-        <div>
-          <p className={`text-sm font-bold px-2 py-0.5 rounded-full inline-block ${q.badge}`}>{q.label}</p>
-          <p className="text-[10px] text-vibe-text/40 mt-0.5">{q.sub}</p>
+    <Card className="form-panel">
+      <form className="tool-form" onSubmit={(event) => { event.preventDefault(); if (!loading && form.title.trim()) mutate(); }}>
+        <h2>New priority</h2>
+        <div className="form-grid">
+          <Field label="Task title"><Input autoFocus required value={form.title} onChange={set('title')} /></Field>
+          <Field label="Quadrant">
+            <Select value={form.quadrant} onChange={set('quadrant')}>
+              {QUADRANTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </Select>
+          </Field>
         </div>
-        <span className="ml-auto text-[10px] text-vibe-text/60 font-mono">
-          {qTasks.filter(t => !t.completed).length} left
-        </span>
-      </div>
-
-      {/* Tasks */}
-      <div className="flex-1 space-y-0.5">
-        {qTasks.length === 0 && (
-          <p className="text-vibe-text/40 text-xs text-center py-4">No tasks</p>
-        )}
-        {qTasks.map(t => (
-          <TaskRow
-            key={t._id}
-            task={t}
-            onToggle={() => onToggle(t._id)}
-            onDelete={() => onDelete(t._id)}
-          />
-        ))}
-      </div>
-
-      <AddTaskForm quadrantId={q.id} onAdded={onAdded} />
+        <Field label="Notes (optional)"><Textarea rows={2} value={form.description} onChange={set('description')} /></Field>
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Btn type="submit" disabled={loading || !form.title.trim()}>{loading ? 'Adding…' : 'Save priority'}</Btn>
+          <Btn variant="ghost" onClick={onCancel}>Cancel</Btn>
+        </div>
+      </form>
     </Card>
   );
 }
 
-// ─── Main EisenhowerMatrix Component ─────────────────────────
 export default function EisenhowerMatrix() {
+  const [adding, setAdding] = useState(null);
+  const addButton = useRef(null);
   const { data: tasks, loading, error, refetch } = useApi(eisenhowerApi.getTasks);
   const { refreshTaskCounts } = useProductivity();
-
-  const syncAndRefetch = () => {
-    refetch();
-    refreshTaskCounts();
-  };
-
-  const { mutate: toggleTask } = useMutation(
-    (id) => eisenhowerApi.toggleTask(id),
-    { onSuccess: syncAndRefetch }
-  );
-  const { mutate: deleteTask } = useMutation(
-    (id) => eisenhowerApi.deleteTask(id),
-    { onSuccess: syncAndRefetch }
-  );
-
-  if (loading) return <Spinner />;
-  if (error)   return <ErrorBanner message={error} onRetry={refetch} />;
-
+  const refresh = () => { refetch(); refreshTaskCounts(); };
+  const close = () => { setAdding(null); addButton.current?.focus(); };
+  const toggle = useMutation(eisenhowerApi.toggleTask, { onSuccess: refresh });
+  const remove = useMutation(eisenhowerApi.deleteTask, { onSuccess: refresh });
+  const busy = loading || toggle.loading || remove.loading;
   const allTasks = tasks || [];
+  const completed = allTasks.filter((task) => task.completed).length;
+
+  if (loading && !tasks) return <Spinner />;
+  if (error) return <ErrorBanner message={error} onRetry={refetch} />;
 
   return (
-    <div className="space-y-4">
-      {/* Stats bar */}
-      <div className="flex gap-4 text-xs text-vibe-text/60">
-        <span>Total: <strong className="text-vibe-text">{allTasks.length}</strong></span>
-        <span>Done: <strong className="text-green-400">{allTasks.filter(t => t.completed).length}</strong></span>
-        <span>Remaining: <strong className="text-vibe-accent">{allTasks.filter(t => !t.completed).length}</strong></span>
-      </div>
-
-      {/* 2×2 grid */}
-      <div className="grid grid-cols-2 gap-4">
-        {QUADRANTS.map(q => (
-          <QuadrantCell
-            key={q.id}
-            q={q}
-            tasks={allTasks}
-            onToggle={toggleTask}
-            onDelete={deleteTask}
-            onAdded={syncAndRefetch}
-          />
-        ))}
+    <div className="tool-stack">
+      <Card className="tool-toolbar">
+        <div className="task-counts" aria-label="Task summary">
+          <span><strong>{allTasks.length}</strong> total</span>
+          <span><strong>{completed}</strong> done</span>
+          <span><strong>{allTasks.length - completed}</strong> remaining</span>
+        </div>
+        <Btn ref={addButton} onClick={() => setAdding('q1')}><Icon name="plus" size={16} /> Add priority</Btn>
+      </Card>
+      {adding && <AddTaskForm key={adding} quadrant={adding} onCancel={close} onAdded={() => { close(); refresh(); }} />}
+      {(toggle.error || remove.error) && <p className="error-text" role="alert">{toggle.error || remove.error}</p>}
+      <div className="matrix-grid" aria-busy={busy}>
+        {QUADRANTS.map(({ id, label, description, tone }, index) => {
+          const items = allTasks.filter((task) => task.quadrant === id);
+          return (
+            <Card key={id} className="board-column enter-item" style={{ '--entry-delay': `${55 + index * 55}ms` }}>
+              <div className="column-heading">
+                <div className={`metric-icon tone-${tone}`}>0{index + 1}</div>
+                <div className="min-w-0 flex-1"><h3>{label}</h3><p>{description}</p></div>
+                <span className={`pill tone-${tone}`}>{items.filter((task) => !task.completed).length} left</span>
+              </div>
+              <div className="task-stack">
+                {items.length === 0 && <p className="slot-empty">Nothing in this quadrant yet.</p>}
+                {items.map((task) => <TaskRow key={task._id} task={task} busy={busy}
+                  onToggle={() => toggle.mutate(task._id)} onDelete={() => remove.mutate(task._id)} />)}
+              </div>
+              <Btn variant="ghost" onClick={() => setAdding(id)}><Icon name="plus" size={15} /> Add here</Btn>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

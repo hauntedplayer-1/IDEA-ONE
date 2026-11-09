@@ -1,196 +1,137 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import ReactMarkdown from "react-markdown";
-import { useApi, useMutation } from "../../hooks/useApi";
-import { diaryApi } from "../../lib/api";
-import { buildDiaryPayload } from "../../lib/payloads";
-import { Spinner, ErrorBanner, EmptyState, Input, Select, Btn, Card } from "./ui";
+import { useRef, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import { useApi } from '../../hooks/useApi';
+import { diaryApi } from '../../lib/api';
+import { buildDiaryPayload } from '../../lib/payloads';
+import Icon from '../layout/Icon';
+import { Spinner, ErrorBanner, EmptyState, Field, Input, Textarea, Select, Btn, Card } from './ui';
 
-// ─── Helpers ─────────────────────────────────────────────────
-const toDateString = (d) => d.toISOString().split("T")[0];
-const formatDate   = (d) =>
-  new Date(d).toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+const MOODS = { '😊': 'Content', '😐': 'Neutral', '😔': 'Low', '🤩': 'Excited', '😤': 'Frustrated', '😴': 'Tired', '🤒': 'Unwell' };
+const formatDate = (date) => new Date(`${date.slice(0, 10)}T00:00:00`)
+  .toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
-const MOODS = ["😊","😐","😔","🤩","😤","😴","🤒"];
-
-// ─── Entry list item ──────────────────────────────────────────
-function EntryItem({ entry, selected, onSelect }) {
-  return (
-    <button
-      onClick={() => onSelect(entry)}
-      className={`w-full text-left px-3 py-2.5 rounded-lg transition-all ${
-        selected ? "bg-vibe-accent/10 border border-vibe-accent/40" : "hover:bg-vibe-bg border border-transparent"
-      }`}
-    >
-      <div className="flex items-center gap-2">
-        <span className="text-lg">{entry.mood}</span>
-        <div className="flex-1 min-w-0">
-          <p className="text-vibe-text text-sm font-medium truncate">
-            {entry.title || formatDate(entry.date)}
-          </p>
-          <p className="text-vibe-text/40 text-[10px]">
-            {formatDate(entry.date)} · {entry.wordCount} words
-          </p>
-        </div>
-      </div>
-    </button>
-  );
-}
-
-// ─── Markdown renderer ────────────────────────────────────────
-function MarkdownPreview({ content }) {
-  return (
-    <div className="prose prose-sm prose-invert max-w-none text-vibe-text
-      prose-headings:text-vibe-text prose-headings:font-semibold
-      prose-p:text-vibe-text/60 prose-p:leading-relaxed
-      prose-strong:text-vibe-text prose-code:text-vibe-accent
-      prose-blockquote:border-vibe-accent prose-blockquote:text-vibe-text/60
-      prose-li:text-vibe-text/60">
-      <ReactMarkdown>{content || "*Nothing written yet…*"}</ReactMarkdown>
-    </div>
-  );
-}
-
-// ─── Editor pane ─────────────────────────────────────────────
-function EditorPane({ date, onSaved }) {
-  const [form, setForm] = useState({ title: "", content: "", mood: "😊", tags: "" });
+function EditorPane({ date, existing, onSaved }) {
+  const [form, setForm] = useState(() => ({
+    title: existing?.title || '',
+    content: existing?.content || '',
+    mood: existing?.mood || '😊',
+    tags: (existing?.tags || []).join(', '),
+  }));
   const [preview, setPreview] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [status, setStatus] = useState(existing?.date ? 'Saved' : '');
+  const [error, setError] = useState('');
   const saveTimer = useRef(null);
+  const revision = useRef(0);
+  const queue = useRef(Promise.resolve());
 
-  // Load existing entry for this date
-  const { data: existing, loading } = useApi(
-    useCallback(() => diaryApi.getByDate(date), [date]),
-    [date]
-  );
-
-  useEffect(() => {
-    if (existing) {
-      setForm({
-        title:   existing.title   || "",
-        content: existing.content || "",
-        mood:    existing.mood    || "😊",
-        tags:    (existing.tags || []).join(", "),
-      });
-    } else {
-      setForm({ title: "", content: "", mood: "😊", tags: "" });
-    }
-    setDirty(false);
-  }, [existing]);
-
-  const { mutate: save, loading: saving, error: saveError } = useMutation(
-    () => diaryApi.saveByDate(date, buildDiaryPayload(form)),
-    { onSuccess: () => { setDirty(false); onSaved(); } }
-  );
-
-  // Auto-save 2s after last keystroke
-  const handleChange = (field) => (e) => {
-    setForm(f => ({ ...f, [field]: e.target.value }));
-    setDirty(true);
+  const save = (draft, version) => {
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(save, 2000);
+    setStatus('Saving…');
+    setError('');
+    queue.current = queue.current.then(async () => {
+      try {
+        await diaryApi.saveByDate(date, buildDiaryPayload(draft));
+        if (revision.current === version) setStatus('Saved');
+        onSaved();
+      } catch (err) {
+        if (revision.current === version) {
+          setStatus('Changes pending');
+          setError(err.message);
+        }
+      }
+    });
   };
 
-  if (loading) return <Spinner size="sm" />;
+  const change = (field, value) => {
+    const next = { ...form, [field]: value };
+    const version = ++revision.current;
+    setForm(next);
+    setStatus('Changes pending');
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => save(next, version), 2000);
+  };
 
   return (
-    <div className="flex flex-col h-full gap-3">
-      {/* Top bar */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Input
-          className="flex-1"
-          placeholder="Entry title…"
-          value={form.title}
-          onChange={handleChange("title")}
-        />
-        <Select value={form.mood} onChange={handleChange("mood")}>
-          {MOODS.map(m => <option key={m} value={m}>{m}</option>)}
-        </Select>
-        <Btn variant={preview ? "primary" : "ghost"} onClick={() => setPreview(p => !p)}>
-          {preview ? "✏️ Edit" : "👁 Preview"}
-        </Btn>
-        <Btn onClick={save} disabled={saving}>
-          {saving ? "Saving…" : dirty ? "💾 Save" : "✅ Saved"}
-        </Btn>
+    <Card className="journal-editor">
+      <div className="journal-heading">
+        <div><p className="eyebrow">Daily entry</p><h2>{formatDate(date)}</h2></div>
+        <div className="toolbar-fields">
+          <Btn variant="ghost" aria-pressed={preview} onClick={() => setPreview((value) => !value)}>{preview ? 'Edit entry' : 'Preview'}</Btn>
+          <Btn onClick={() => save(form, revision.current)} disabled={status === 'Saving…'}><Icon name="check" size={16} /> Save entry</Btn>
+        </div>
       </div>
 
-      {/* Tags */}
-      <Input
-        placeholder="Tags (comma separated)…"
-        value={form.tags}
-        onChange={handleChange("tags")}
-        className="text-xs"
-      />
-
-      {saveError && <p className="text-red-400 text-xs">{saveError}</p>}
-
-      {/* Editor / Preview */}
-      <div className="flex-1">
-        {preview
-          ? (
-            <Card className="p-4 h-full overflow-y-auto">
-              <MarkdownPreview content={form.content} />
-            </Card>
-          )
-          : (
-            <textarea
-              className="w-full h-full min-h-[320px] px-4 py-3 rounded-xl bg-vibe-surface border border-vibe-border text-vibe-text text-sm font-mono leading-relaxed placeholder:text-vibe-text/40 focus:outline-none focus:border-vibe-accent transition-colors resize-none"
-              placeholder={`# What's on your mind today?\n\nSupports **Markdown** formatting.\n- Lists\n- *Emphasis*\n- \`code\``}
-              value={form.content}
-              onChange={handleChange("content")}
-            />
-          )
-        }
+      <div className="journal-fields">
+        <Field label="Entry title"><Input value={form.title} onChange={(event) => change('title', event.target.value)} /></Field>
+        <Field label="Mood">
+          <Select value={form.mood} onChange={(event) => change('mood', event.target.value)}>
+            {Object.entries(MOODS).map(([emoji, label]) => <option key={emoji} value={emoji}>{emoji} {label}</option>)}
+          </Select>
+        </Field>
       </div>
-
-      {/* Word count */}
-      <p className="text-vibe-text/40 text-[10px] text-right">
-        {form.content.trim().split(/\s+/).filter(Boolean).length} words
-      </p>
-    </div>
+      <Field label="Tags (comma separated)"><Input value={form.tags} onChange={(event) => change('tags', event.target.value)} /></Field>
+      {preview ? (
+        <div className="markdown journal-writing" aria-label="Entry preview">
+          <ReactMarkdown>{form.content || '*Your reflection will appear here as you write.*'}</ReactMarkdown>
+        </div>
+      ) : (
+        <Field label="Reflection">
+          <Textarea id="diary-writing" className="journal-writing" rows={9} value={form.content} onChange={(event) => change('content', event.target.value)}
+            placeholder="What did you learn today? Markdown is welcome." />
+        </Field>
+      )}
+      <div className="journal-footer">
+        <span role="status">{status}</span>
+        <span>{form.content.trim().split(/\s+/).filter(Boolean).length} words</span>
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+    </Card>
   );
 }
 
-// ─── Main DiaryEditor Component ───────────────────────────────
-export default function DiaryEditor() {
-  const [selectedDate, setSelectedDate] = useState(toDateString(new Date()));
-
-  const { data: response, loading, error, refetch } = useApi(diaryApi.getEntries);
-  const entries = response || [];
-
+function DailyEntry({ date, onSaved }) {
+  const { data, loading, error, refetch } = useApi(() => diaryApi.getByDate(date), [date]);
   if (loading) return <Spinner />;
-  if (error)   return <ErrorBanner message={error} onRetry={refetch} />;
+  if (error) return <ErrorBanner message={error} onRetry={refetch} />;
+  return <EditorPane date={date} existing={data} onSaved={onSaved} />;
+}
+
+export default function DiaryEditor() {
+  const [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
+  const { data: entries, loading, error, refetch } = useApi(diaryApi.getEntries);
 
   return (
-    <div className="grid grid-cols-[220px_1fr] gap-5 h-[600px]">
-      {/* Sidebar — entry list */}
-      <div className="flex flex-col gap-1 overflow-y-auto border-r border-vibe-border/30 pr-4">
-        <div className="mb-3">
-          <Input
-            type="date"
-            value={selectedDate}
-            onChange={e => setSelectedDate(e.target.value)}
-          />
-        </div>
-
-        {entries.length === 0 && (
-          <EmptyState icon="📓" title="No entries yet" subtitle="Start writing today!" />
+    <div className="journal-grid">
+      <Card className="journal-list">
+        <h2>Entries</h2>
+        <Field label="Entry date">
+          <Input type="date" value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} />
+        </Field>
+        {loading && !entries && <Spinner />}
+        {error && <ErrorBanner message={error} onRetry={refetch} />}
+        {!loading && !error && !entries?.length && (
+          <EmptyState icon="journal" title="A fresh page" subtitle="Start with a sentence about today."
+            action={<Btn variant="ghost" onClick={() => {
+              const writing = document.getElementById('diary-writing');
+              if (writing) writing.focus();
+              else setDate(new Date().toLocaleDateString('sv-SE'));
+            }}>Start writing</Btn>} />
         )}
-
-        {entries.map(e => (
-          <EntryItem
-            key={e._id}
-            entry={e}
-            selected={toDateString(new Date(e.date)) === selectedDate}
-            onSelect={(entry) => setSelectedDate(toDateString(new Date(entry.date)))}
-          />
-        ))}
-      </div>
-
-      {/* Editor */}
-      <div className="overflow-y-auto">
-        <p className="text-vibe-text/60 text-xs mb-3">{formatDate(selectedDate)}</p>
-        <EditorPane date={selectedDate} onSaved={refetch} />
-      </div>
+        <ul className="entry-list">
+          {entries?.map((entry) => {
+            const key = entry.date.slice(0, 10);
+            return (
+              <li key={entry._id}>
+                <button type="button" className="entry-item" aria-current={date === key ? 'date' : undefined} onClick={() => setDate(key)}>
+                  <span aria-label={MOODS[entry.mood]}>{entry.mood}</span>
+                  <span><strong>{entry.title || 'Untitled entry'}</strong><small>{formatDate(key)} · {entry.wordCount} words</small></span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+      <DailyEntry key={date} date={date} onSaved={refetch} />
     </div>
   );
 }

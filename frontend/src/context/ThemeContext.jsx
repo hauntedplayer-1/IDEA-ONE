@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import VibeCursor from '../components/layout/VibeCursor';
 import { DEFAULT_THEME, THEME_CLASS_NAMES, THEME_IDS, THEMES } from './themes';
 
 const STORAGE_KEY = 'idea-one-vibe';
@@ -23,7 +22,7 @@ function applyThemeClass(themeId) {
     el.classList.add(themeClass);
   }
 
-  document.documentElement.classList.toggle('dark', themeId === 'arcade-rhythm');
+  document.documentElement.classList.toggle('dark', themeId !== DEFAULT_THEME);
 }
 
 export function ThemeProvider({ children }) {
@@ -58,17 +57,17 @@ export function ThemeProvider({ children }) {
       themeClass: theme.className,
       setTheme,
     }),
-    [themeId, theme],
+    [themeId, theme, setTheme],
   );
 
   return (
     <ThemeContext.Provider value={value}>
-      <VibeCursor />
       {children}
     </ThemeContext.Provider>
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {

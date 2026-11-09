@@ -21,27 +21,29 @@ export function useApi(apiFn, deps = [], opts = {}) {
   const { immediate = true, onSuccess, onError } = opts;
   const [state, setState] = useState({ data: null, loading: immediate, error: null });
   const mounted = useRef(true);
+  const requestId = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => { mounted.current = false; requestId.current += 1; };
   }, []);
 
   const execute = useCallback(async (...args) => {
+    const currentRequest = ++requestId.current;
     if (mounted.current) setState(s => ({ ...s, loading: true, error: null }));
     try {
       const response = await apiFn(...args);
       const data = response.data?.data ?? response.data;
-      if (mounted.current) setState({ data, loading: false, error: null });
+      if (mounted.current && currentRequest === requestId.current) setState({ data, loading: false, error: null });
       onSuccess?.(data);
       return data;
     } catch (err) {
       const error = err.message || "Request failed";
-      if (mounted.current) setState(s => ({ ...s, loading: false, error }));
+      if (mounted.current && currentRequest === requestId.current) setState(s => ({ ...s, loading: false, error }));
       onError?.(error);
       return null;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   }, deps);
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export function useApi(apiFn, deps = [], opts = {}) {
   }, [execute]);
 
   const reset = useCallback(() => {
+    requestId.current += 1;
     setState({ data: null, loading: false, error: null });
   }, []);
 

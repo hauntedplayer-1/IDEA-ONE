@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { metricsApi } from '../lib/api';
 import { DEFAULT_METRICS, readLocalMetrics, writeLocalMetrics } from './productivityStorage';
 
@@ -15,10 +15,8 @@ export function ProductivityProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [offline, setOffline] = useState(false);
-  const metricsRef = useRef(metrics);
 
   useEffect(() => {
-    metricsRef.current = metrics;
     writeLocalMetrics(metrics);
   }, [metrics]);
 
@@ -41,7 +39,7 @@ export function ProductivityProvider({ children }) {
       const response = await metricsApi.getLive();
       const payload = response.data?.data ?? response.data;
       setOffline(Boolean(response.data?.offline));
-      applyServerData(payload);
+      if (!response.data?.offline) applyServerData(payload);
       return payload;
     } catch {
       setOffline(true);
@@ -86,10 +84,6 @@ export function ProductivityProvider({ children }) {
 
   const recordFocusSession = useCallback(async (minutes) => {
     const duration = Math.max(1, Math.round(minutes));
-    setMetrics((prev) => mergeMetrics(prev, {
-      focusMinutes: prev.focusMinutes + duration,
-      sessionsCount: prev.sessionsCount + 1,
-    }));
     await syncMetrics({ focusMinutes: duration, sessionsCount: 1 });
   }, [syncMetrics]);
 
@@ -137,6 +131,7 @@ export function ProductivityProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useProductivity() {
   const context = useContext(ProductivityContext);
   if (!context) {
