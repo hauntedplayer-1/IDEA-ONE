@@ -58,6 +58,13 @@ the build command, and `npm start` as the start command. Configure `MONGO_URI`
 and `NODE_ENV=production`; set `CORS_ORIGINS` to a comma-separated list of the
 Vercel production URL plus any Vercel preview or custom domains.
 
+### Firebase Google authentication
+
+Create a Firebase project, enable Google under Authentication → Sign-in method,
+and register the Vercel frontend as a web app. Add the generated `VITE_FIREBASE_*`
+values to Vercel and `FIREBASE_SERVICE_ACCOUNT` to Render. The service-account
+JSON must remain private and must never be committed to GitHub.
+
 ### Frontend
 ```bash
 cd frontend

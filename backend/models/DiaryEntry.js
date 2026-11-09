@@ -10,10 +10,10 @@ const mongoose = require("mongoose");
  */
 const diaryEntrySchema = new mongoose.Schema(
   {
+    userId: { type: String, required: true, index: true },
     date: {
       type: Date,
       required: true,
-      unique: true,    // one entry per day; use midnight UTC for consistency
     },
     title: {
       type: String,
@@ -48,6 +48,7 @@ diaryEntrySchema.pre("save", function (next) {
   next();
 });
 
+diaryEntrySchema.index({ userId: 1, date: 1 }, { unique: true });
 diaryEntrySchema.index({ date: -1 });  // newest first
 
 module.exports = mongoose.model("DiaryEntry", diaryEntrySchema);

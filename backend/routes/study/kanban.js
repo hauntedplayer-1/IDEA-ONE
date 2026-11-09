@@ -6,7 +6,7 @@ const KanbanBoard = require("../../models/KanbanBoard");
 // GET /api/study/kanban
 router.get("/", async (req, res, next) => {
   try {
-    const boards = await KanbanBoard.find().sort({ updatedAt: -1 });
+    const boards = await KanbanBoard.find({ userId: req.user.uid }).sort({ updatedAt: -1 });
     res.json({ success: true, data: boards });
   } catch (err) { next(err); }
 });
@@ -15,7 +15,7 @@ router.get("/", async (req, res, next) => {
 // GET /api/study/kanban/:boardId
 router.get("/:boardId", async (req, res, next) => {
   try {
-    const board = await KanbanBoard.findById(req.params.boardId);
+    const board = await KanbanBoard.findOne({ _id: req.params.boardId, userId: req.user.uid });
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });
     res.json({ success: true, data: board });
   } catch (err) { next(err); }
@@ -25,7 +25,7 @@ router.get("/:boardId", async (req, res, next) => {
 // POST /api/study/kanban
 router.post("/", async (req, res, next) => {
   try {
-    const board = await KanbanBoard.create(req.body);
+    const board = await KanbanBoard.create({ ...req.body, userId: req.user.uid });
     res.status(201).json({ success: true, data: board });
   } catch (err) { next(err); }
 });
@@ -34,8 +34,8 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/study/kanban/:boardId
 router.patch("/:boardId", async (req, res, next) => {
   try {
-    const board = await KanbanBoard.findByIdAndUpdate(
-      req.params.boardId,
+    const board = await KanbanBoard.findOneAndUpdate(
+      { _id: req.params.boardId, userId: req.user.uid },
       req.body,
       { new: true, runValidators: true }
     );
@@ -48,7 +48,7 @@ router.patch("/:boardId", async (req, res, next) => {
 // DELETE /api/study/kanban/:boardId
 router.delete("/:boardId", async (req, res, next) => {
   try {
-    const board = await KanbanBoard.findByIdAndDelete(req.params.boardId);
+    const board = await KanbanBoard.findOneAndDelete({ _id: req.params.boardId, userId: req.user.uid });
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });
     res.json({ success: true, message: "Board deleted" });
   } catch (err) { next(err); }
@@ -63,7 +63,7 @@ router.delete("/:boardId", async (req, res, next) => {
 router.post("/:boardId/tasks", async (req, res, next) => {
   try {
     const { columnId, title, description, priority, tags, dueDate, completed } = req.body;
-    const board = await KanbanBoard.findById(req.params.boardId);
+    const board = await KanbanBoard.findOne({ _id: req.params.boardId, userId: req.user.uid });
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });
 
     const column = board.columns.find(c => c.id === columnId);
@@ -91,7 +91,7 @@ router.post("/:boardId/tasks", async (req, res, next) => {
 router.patch("/:boardId/tasks/:taskId", async (req, res, next) => {
   try {
     const { newColumnId, ...updates } = req.body;
-    const board = await KanbanBoard.findById(req.params.boardId);
+    const board = await KanbanBoard.findOne({ _id: req.params.boardId, userId: req.user.uid });
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });
 
     // Find and remove task from its current column
@@ -136,7 +136,7 @@ router.patch("/:boardId/tasks/:taskId", async (req, res, next) => {
 // DELETE /api/study/kanban/:boardId/tasks/:taskId
 router.delete("/:boardId/tasks/:taskId", async (req, res, next) => {
   try {
-    const board = await KanbanBoard.findById(req.params.boardId);
+    const board = await KanbanBoard.findOne({ _id: req.params.boardId, userId: req.user.uid });
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });
 
     let removed = false;

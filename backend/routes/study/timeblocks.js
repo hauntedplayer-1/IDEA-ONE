@@ -6,7 +6,7 @@ const TimeBlock = require("../../models/TimeBlock");
 // GET /api/study/timeblocks?date=YYYY-MM-DD
 router.get("/", async (req, res, next) => {
   try {
-    const filter = {};
+    const filter = { userId: req.user.uid };
     if (req.query.date) {
       const day   = new Date(req.query.date);
       const next  = new Date(day); next.setDate(next.getDate() + 1);
@@ -21,7 +21,7 @@ router.get("/", async (req, res, next) => {
 // GET /api/study/timeblocks/:id
 router.get("/:id", async (req, res, next) => {
   try {
-    const block = await TimeBlock.findById(req.params.id);
+    const block = await TimeBlock.findOne({ _id: req.params.id, userId: req.user.uid });
     if (!block) return res.status(404).json({ success: false, message: "Block not found" });
     res.json({ success: true, data: block });
   } catch (err) { next(err); }
@@ -46,6 +46,7 @@ router.post("/", async (req, res, next) => {
     const normalizeTime = (value) => String(value || "").slice(0, 5);
 
     const block = await TimeBlock.create({
+      userId: req.user.uid,
       date: day,
       title: title.trim(),
       description: description?.trim() || "",
@@ -62,8 +63,8 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/study/timeblocks/:id
 router.patch("/:id", async (req, res, next) => {
   try {
-    const block = await TimeBlock.findByIdAndUpdate(
-      req.params.id,
+    const block = await TimeBlock.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.uid },
       req.body,
       { new: true, runValidators: true }
     );
@@ -76,7 +77,7 @@ router.patch("/:id", async (req, res, next) => {
 // DELETE /api/study/timeblocks/:id
 router.delete("/:id", async (req, res, next) => {
   try {
-    const block = await TimeBlock.findByIdAndDelete(req.params.id);
+    const block = await TimeBlock.findOneAndDelete({ _id: req.params.id, userId: req.user.uid });
     if (!block) return res.status(404).json({ success: false, message: "Block not found" });
     res.json({ success: true, message: "Time block deleted" });
   } catch (err) { next(err); }
@@ -86,7 +87,7 @@ router.delete("/:id", async (req, res, next) => {
 // PATCH /api/study/timeblocks/:id/toggle
 router.patch("/:id/toggle", async (req, res, next) => {
   try {
-    const block = await TimeBlock.findById(req.params.id);
+    const block = await TimeBlock.findOne({ _id: req.params.id, userId: req.user.uid });
     if (!block) return res.status(404).json({ success: false, message: "Block not found" });
     block.completed = !block.completed;
     await block.save();

@@ -16,8 +16,8 @@ function toMidnightUTC(dateStr) {
 }
 
 // ─── Helper: compute streak (consecutive days with activity) ─
-async function computeStreak(upToDate) {
-  const docs = await Metrics.find({ date: { $lte: upToDate } })
+async function computeStreak(userId, upToDate) {
+  const docs = await Metrics.find({ userId, date: { $lte: upToDate } })
     .sort({ date: -1 })
     .limit(365)
     .select("date focusMinutes totalCompleted kanbanCompleted eisenhowerCompleted")
@@ -40,11 +40,11 @@ async function computeStreak(upToDate) {
 }
 
 // ─── Helper: live cross-collection counts ────────────────────
-async function fetchLiveCounts() {
+async function fetchLiveCounts(userId) {
   const [kanbanBoards, eisenhowerCompleted, diaryEntries] = await Promise.all([
-    KanbanBoard.find().select("columns").lean(),
-    EisenhowerTask.countDocuments({ completed: true }),
-    DiaryEntry.find().select("wordCount").lean(),
+    KanbanBoard.find({ userId }).select("columns").lean(),
+    EisenhowerTask.countDocuments({ userId, completed: true }),
+    DiaryEntry.find({ userId }).select("wordCount").lean(),
   ]);
 
   // Count all completed task cards across every board's columns
@@ -79,11 +79,12 @@ const getToday = async (req, res, next) => {
     }
 
     const today = toMidnightUTC();
-    let doc = await Metrics.findOne({ date: today });
+    let doc = await Metrics.findOne({ userId: req.user.uid, date: today });
 
     if (!doc) {
-      const live = await fetchLiveCounts();
+      const live = await fetchLiveCounts(req.user.uid);
       doc = await Metrics.create({
+        userId: req.user.uid,
         date: today,
         kanbanCompleted:     live.kanbanCompleted,
         eisenhowerCompleted: live.eisenhowerCompleted,
@@ -120,8 +121,8 @@ const getLive = async (req, res, next) => {
       });
     }
 
-    const live     = await fetchLiveCounts();
-    const todayDoc = await Metrics.findOne({ date: today }).lean();
+    const live     = await fetchLiveCounts(req.user.uid);
+    const todayDoc = await Metrics.findOne({ userId: req.user.uid, date: today }).lean();
 
     res.json({
       success: true,
@@ -147,7 +148,7 @@ const getHistory = async (req, res, next) => {
     const since = toMidnightUTC();
     since.setDate(since.getDate() - days + 1);
 
-    const docs = await Metrics.find({ date: { $gte: since } })
+    const docs = await Metrics.find({ userId: req.user.uid, date: { $gte: since } })
       .sort({ date: 1 })
       .lean();
 
@@ -209,7 +210,7 @@ const sync = async (req, res, next) => {
     };
 
     if (refreshTaskCounts) {
-      const live = await fetchLiveCounts();
+      const live = await fetchLiveCounts(req.user.uid);
       Object.assign(update.$set, {
         kanbanCompleted:     live.kanbanCompleted,
         eisenhowerCompleted: live.eisenhowerCompleted,
@@ -219,12 +220,12 @@ const sync = async (req, res, next) => {
     }
 
     const doc = await Metrics.findOneAndUpdate(
-      { date: day },
+      { userId: req.user.uid, date: day },
       update,
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
 
-    const streak = await computeStreak(day);
+    const streak = await computeStreak(req.user.uid, day);
     doc.streakDays = streak;
     await doc.save();
 

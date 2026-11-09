@@ -11,8 +11,8 @@ router.get("/", async (req, res, next) => {
     const skip  = (page - 1) * limit;
 
     const [entries, total] = await Promise.all([
-      DiaryEntry.find().sort({ date: -1 }).skip(skip).limit(limit),
-      DiaryEntry.countDocuments(),
+      DiaryEntry.find({ userId: req.user.uid }).sort({ date: -1 }).skip(skip).limit(limit),
+      DiaryEntry.countDocuments({ userId: req.user.uid }),
     ]);
 
     res.json({
@@ -29,7 +29,7 @@ router.get("/date/:dateString", async (req, res, next) => {
   try {
     const day  = new Date(req.params.dateString);
     const next = new Date(day); next.setDate(next.getDate() + 1);
-    const entry = await DiaryEntry.findOne({ date: { $gte: day, $lt: next } });
+    const entry = await DiaryEntry.findOne({ userId: req.user.uid, date: { $gte: day, $lt: next } });
     res.json({ success: true, data: entry || null });
   } catch (err) { next(err); }
 });
@@ -38,7 +38,7 @@ router.get("/date/:dateString", async (req, res, next) => {
 // GET /api/study/diary/:id
 router.get("/:id", async (req, res, next) => {
   try {
-    const entry = await DiaryEntry.findById(req.params.id);
+    const entry = await DiaryEntry.findOne({ _id: req.params.id, userId: req.user.uid });
     if (!entry) return res.status(404).json({ success: false, message: "Entry not found" });
     res.json({ success: true, data: entry });
   } catch (err) { next(err); }
@@ -48,7 +48,7 @@ router.get("/:id", async (req, res, next) => {
 // POST /api/study/diary
 router.post("/", async (req, res, next) => {
   try {
-    const entry = await DiaryEntry.create(req.body);
+    const entry = await DiaryEntry.create({ ...req.body, userId: req.user.uid });
     res.status(201).json({ success: true, data: entry });
   } catch (err) { next(err); }
 });
@@ -57,8 +57,8 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/study/diary/:id
 router.patch("/:id", async (req, res, next) => {
   try {
-    const entry = await DiaryEntry.findByIdAndUpdate(
-      req.params.id,
+    const entry = await DiaryEntry.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.uid },
       req.body,
       { new: true, runValidators: true }
     );
@@ -86,7 +86,7 @@ router.put("/date/:dateString", async (req, res, next) => {
     };
 
     const entry = await DiaryEntry.findOneAndUpdate(
-      { date: day },
+      { userId: req.user.uid, date: day },
       payload,
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
@@ -98,7 +98,7 @@ router.put("/date/:dateString", async (req, res, next) => {
 // DELETE /api/study/diary/:id
 router.delete("/:id", async (req, res, next) => {
   try {
-    const entry = await DiaryEntry.findByIdAndDelete(req.params.id);
+    const entry = await DiaryEntry.findOneAndDelete({ _id: req.params.id, userId: req.user.uid });
     if (!entry) return res.status(404).json({ success: false, message: "Entry not found" });
     res.json({ success: true, message: "Entry deleted" });
   } catch (err) { next(err); }

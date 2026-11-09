@@ -1,4 +1,5 @@
 import axios from "axios";
+import { auth } from "./firebase";
 
 /**
  * Central Axios instance for all Study Environment API calls.
@@ -10,6 +11,14 @@ const api = axios.create({
   headers: { "Content-Type": "application/json" },
   timeout: 10_000,
 });
+
+async function addAuthHeader(config) {
+  const user = auth.currentUser;
+  if (user) config.headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  return config;
+}
+
+api.interceptors.request.use(addAuthHeader);
 
 // ─── Response interceptor ────────────────────────────────────
 // Unwrap { success, data } envelope so callers get data directly.
@@ -76,6 +85,7 @@ const aiAxios = axios.create({
   headers: { "Content-Type": "application/json" },
   timeout: 90_000,   // 90 s — generous for multi-modal PDF analysis
 });
+aiAxios.interceptors.request.use(addAuthHeader);
 aiAxios.interceptors.response.use(
   (r) => r,
   (err) => Promise.reject(new Error(err.response?.data?.message || err.message || "AI request failed"))
@@ -105,4 +115,3 @@ export const aiApi = {
 };
 
 export default api;
-

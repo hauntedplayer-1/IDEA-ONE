@@ -10,7 +10,7 @@ router.get("/", async (req, res, next) => {
     if (req.query.quadrant) filter.quadrant = req.query.quadrant;
     if (req.query.completed !== undefined) filter.completed = req.query.completed === "true";
 
-    const tasks = await EisenhowerTask.find(filter).sort({ createdAt: -1 });
+    const tasks = await EisenhowerTask.find({ ...filter, userId: req.user.uid }).sort({ createdAt: -1 });
     res.json({ success: true, data: tasks });
   } catch (err) { next(err); }
 });
@@ -19,7 +19,7 @@ router.get("/", async (req, res, next) => {
 // GET /api/study/eisenhower/:id
 router.get("/:id", async (req, res, next) => {
   try {
-    const task = await EisenhowerTask.findById(req.params.id);
+    const task = await EisenhowerTask.findOne({ _id: req.params.id, userId: req.user.uid });
     if (!task) return res.status(404).json({ success: false, message: "Task not found" });
     res.json({ success: true, data: task });
   } catch (err) { next(err); }
@@ -45,6 +45,7 @@ router.post("/", async (req, res, next) => {
       ...(dueDate ? { dueDate } : {}),
       ...(priority ? { priority } : {}),
       ...(completed !== undefined ? { completed: Boolean(completed) } : {}),
+      userId: req.user.uid,
     });
     res.status(201).json({ success: true, data: task });
   } catch (err) { next(err); }
@@ -67,8 +68,8 @@ router.patch("/:id", async (req, res, next) => {
       return res.status(400).json({ success: false, message: "title cannot be empty" });
     }
 
-    const task = await EisenhowerTask.findByIdAndUpdate(
-      req.params.id,
+    const task = await EisenhowerTask.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.uid },
       updates,
       { new: true, runValidators: true }
     );
@@ -81,7 +82,7 @@ router.patch("/:id", async (req, res, next) => {
 // PATCH /api/study/eisenhower/:id/toggle
 router.patch("/:id/toggle", async (req, res, next) => {
   try {
-    const task = await EisenhowerTask.findById(req.params.id);
+    const task = await EisenhowerTask.findOne({ _id: req.params.id, userId: req.user.uid });
     if (!task) return res.status(404).json({ success: false, message: "Task not found" });
     task.completed = !task.completed;
     await task.save();
@@ -93,7 +94,7 @@ router.patch("/:id/toggle", async (req, res, next) => {
 // DELETE /api/study/eisenhower/:id
 router.delete("/:id", async (req, res, next) => {
   try {
-    const task = await EisenhowerTask.findByIdAndDelete(req.params.id);
+    const task = await EisenhowerTask.findOneAndDelete({ _id: req.params.id, userId: req.user.uid });
     if (!task) return res.status(404).json({ success: false, message: "Task not found" });
     res.json({ success: true, message: "Task deleted" });
   } catch (err) { next(err); }

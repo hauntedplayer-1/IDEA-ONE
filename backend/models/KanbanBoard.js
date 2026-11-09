@@ -23,6 +23,7 @@ const columnSchema = new mongoose.Schema({
 // ─── Board Schema ────────────────────────────────────────────
 const kanbanBoardSchema = new mongoose.Schema(
   {
+    userId: { type: String, required: true, index: true },
     title:       { type: String, required: true, trim: true, default: "My Board" },
     description: { type: String, default: "" },
     columns: {

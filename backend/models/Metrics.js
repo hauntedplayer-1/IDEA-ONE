@@ -16,10 +16,10 @@ const mongoose = require("mongoose");
  */
 const metricsSchema = new mongoose.Schema(
   {
+    userId: { type: String, required: true, index: true },
     date: {
       type: Date,
       required: true,
-      unique: true,   // one doc per day; always stored as midnight UTC
     },
 
     // ─ Focus Timer ─────────────────────────────────────────────
@@ -42,6 +42,7 @@ const metricsSchema = new mongoose.Schema(
 );
 
 // Fast queries for a date range (history charts)
+metricsSchema.index({ userId: 1, date: 1 }, { unique: true });
 metricsSchema.index({ date: -1 });
 
 // ─── Virtual: total completed tasks ──────────────────────────

@@ -5,6 +5,7 @@ import Icon from './Icon';
 import Sidebar from './Sidebar';
 import ThemeSwitcher from './ThemeSwitcher';
 import { useFocusTimer } from '../metrics/useFocusTimer';
+import { useAuth } from '../../context/AuthContext';
 
 export default function AppLayout() {
   const [activeId, setActiveId] = useState(DEFAULT_NAV_ID);
@@ -13,6 +14,7 @@ export default function AppLayout() {
   const profile = useRef(null);
   const main = useRef(null);
   const timer = useFocusTimer();
+  const { user, signOut } = useAuth();
   const activeItem = NAV_ITEMS.find(({ id }) => id === activeId);
 
   useEffect(() => {
@@ -84,8 +86,9 @@ export default function AppLayout() {
             </button>
           </div>
           <p className="eyebrow mt-5">Profile</p>
-          <h2 id="profile-title">Personal workspace</h2>
-          <p>Your study journal, focus sessions, and tools are collected here.</p>
+          <h2 id="profile-title">{user.displayName || 'Personal workspace'}</h2>
+          <p>{user.email}</p>
+          <button type="button" className="btn btn-ghost mt-5" onClick={signOut}>Sign out</button>
           <button type="button" className="btn btn-ghost mt-5" onClick={() => navigate('dashboard')}>View dashboard <Icon name="arrow" size={16} /></button>
         </div>
       </dialog>
