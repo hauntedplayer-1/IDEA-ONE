@@ -10,6 +10,19 @@ const config = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const firebaseApp = getApps().length ? getApps()[0] : initializeApp(config);
-export const auth = getAuth(firebaseApp);
+const missingConfig = Object.entries(config)
+  .filter(([, value]) => !value)
+  .map(([key]) => key);
+
+export const firebaseConfigError = missingConfig.length
+  ? `Missing Firebase configuration: ${missingConfig.join(', ')}`
+  : null;
+
+let auth = null;
+if (!firebaseConfigError) {
+  const firebaseApp = getApps().length ? getApps()[0] : initializeApp(config);
+  auth = getAuth(firebaseApp);
+}
+
+export { auth };
 export const googleProvider = new GoogleAuthProvider();
