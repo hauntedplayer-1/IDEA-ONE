@@ -11,18 +11,18 @@ export const DEFAULT_METRICS = {
   streakDays: 0,
 };
 
-export function readLocalMetrics() {
+export function readLocalMetrics(userId) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(`${STORAGE_KEY}:${userId}`);
     return raw ? { ...DEFAULT_METRICS, ...JSON.parse(raw) } : { ...DEFAULT_METRICS };
   } catch {
     return { ...DEFAULT_METRICS };
   }
 }
 
-export function writeLocalMetrics(metrics) {
+export function writeLocalMetrics(userId, metrics) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(metrics));
+    localStorage.setItem(`${STORAGE_KEY}:${userId}`, JSON.stringify(metrics));
   } catch {
     // Ignore quota / private-mode failures.
   }

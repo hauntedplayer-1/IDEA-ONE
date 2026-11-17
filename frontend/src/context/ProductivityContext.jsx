@@ -10,15 +10,15 @@ function mergeMetrics(base, patch) {
   return next;
 }
 
-export function ProductivityProvider({ children }) {
-  const [metrics, setMetrics] = useState(() => readLocalMetrics());
+export function ProductivityProvider({ children, userId }) {
+  const [metrics, setMetrics] = useState(() => readLocalMetrics(userId));
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    writeLocalMetrics(metrics);
-  }, [metrics]);
+    writeLocalMetrics(userId, metrics);
+  }, [metrics, userId]);
 
   const applyServerData = useCallback((data) => {
     if (!data) return;

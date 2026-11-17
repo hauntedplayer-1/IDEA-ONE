@@ -15,6 +15,16 @@ export default function AppLayout() {
   const main = useRef(null);
   const timer = useFocusTimer();
   const { user, signOut } = useAuth();
+  const [signOutError, setSignOutError] = useState('');
+
+  const handleSignOut = async () => {
+    setSignOutError('');
+    try {
+      await signOut();
+    } catch {
+      setSignOutError('Unable to sign out. Please try again.');
+    }
+  };
   const activeItem = NAV_ITEMS.find(({ id }) => id === activeId);
 
   useEffect(() => {
@@ -86,9 +96,10 @@ export default function AppLayout() {
             </button>
           </div>
           <p className="eyebrow mt-5">Profile</p>
-          <h2 id="profile-title">{user.displayName || 'Personal workspace'}</h2>
+          <h2 id="profile-title">{user.user_metadata?.full_name || 'Personal workspace'}</h2>
           <p>{user.email}</p>
-          <button type="button" className="btn btn-ghost mt-5" onClick={signOut}>Sign out</button>
+          <button type="button" className="btn btn-ghost mt-5" onClick={handleSignOut}>Sign out</button>
+          {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
           <button type="button" className="btn btn-ghost mt-5" onClick={() => navigate('dashboard')}>View dashboard <Icon name="arrow" size={16} /></button>
         </div>
       </dialog>

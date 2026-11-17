@@ -3,8 +3,8 @@ import { useAuth } from '../context/AuthContext';
 import Icon from '../components/layout/Icon';
 
 export default function LoginPage() {
-  const { signInWithGoogle } = useAuth();
-  const [error, setError] = useState('');
+  const { signInWithGoogle, callbackError } = useAuth();
+  const [error, setError] = useState(callbackError ? 'Google could not complete sign-in. Please try again.' : '');
   const [submitting, setSubmitting] = useState(false);
 
   const handleGoogleSignIn = async () => {
@@ -12,10 +12,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await signInWithGoogle();
-    } catch (signInError) {
-      if (signInError.code !== 'auth/popup-closed-by-user') {
-        setError('Google sign-in failed. Please try again.');
-      }
+    } catch {
+      setError('Google sign-in failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -33,7 +31,6 @@ export default function LoginPage() {
           {submitting ? 'Opening Google…' : 'Continue with Google'}
         </button>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <p className="auth-note">Your account is secured by Firebase Authentication.</p>
       </section>
     </main>
   );

@@ -58,12 +58,21 @@ the build command, and `npm start` as the start command. Configure `MONGO_URI`
 and `NODE_ENV=production`; set `CORS_ORIGINS` to a comma-separated list of the
 Vercel production URL plus any Vercel preview or custom domains.
 
-### Firebase Google authentication
+### Google sign-in with Supabase
 
-Create a Firebase project, enable Google under Authentication → Sign-in method,
-and register the Vercel frontend as a web app. Add the generated `VITE_FIREBASE_*`
-values to Vercel and `FIREBASE_SERVICE_ACCOUNT` to Render. The service-account
-JSON must remain private and must never be committed to GitHub.
+The frontend and backend default to IDEA-ONE's Supabase project using its public
+publishable key. To use a different project, configure the URL and publishable key
+in both services using the variables in their respective .env.example files.
+On Vercel, point VITE_API_URL at the Render backend's /api URL.
+
+Enable Google in Supabase and set the Site URL to your production frontend.
+Allow http://localhost:5173 in Supabase Redirect URLs for local testing.
+Store the Google client secret in the Supabase Google provider configuration.
+
+Existing records retain their original ownership. For a Firebase-to-Supabase
+move, an administrator must verify the account mapping before updating MongoDB
+userId values to the corresponding Supabase user IDs. Legacy records without
+an owner also require explicit assignment.
 
 ### Frontend
 ```bash

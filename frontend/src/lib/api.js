@@ -1,5 +1,5 @@
 import axios from "axios";
-import { auth } from "./firebase";
+import { supabase } from "./supabase";
 
 /**
  * Central Axios instance for all Study Environment API calls.
@@ -13,8 +13,9 @@ const api = axios.create({
 });
 
 async function addAuthHeader(config) {
-  const user = auth.currentUser;
-  if (user) config.headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error || !session) throw new Error("Please sign in again.");
+  config.headers.Authorization = `Bearer ${session.access_token}`;
   return config;
 }
 

@@ -1,31 +1,38 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { auth, firebaseConfigError, googleProvider } from '../lib/firebase';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(Boolean(auth));
+  const [session, setSession] = useState(undefined);
+  const [callbackError] = useState(() => new URLSearchParams(window.location.search).has('error'));
 
   useEffect(() => {
-    if (!auth) {
-      return undefined;
-    }
-
-    return onAuthStateChanged(auth, (nextUser) => {
-    setUser(nextUser);
-    setLoading(false);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
     });
+    return () => subscription.unsubscribe();
   }, []);
 
-  const value = useMemo(() => ({
-    user,
-    loading,
-    authError: firebaseConfigError,
-    signInWithGoogle: () => signInWithPopup(auth, googleProvider),
-    signOut: () => signOut(auth),
-  }), [user, loading]);
+  const value = {
+    user: session?.user ?? null,
+    loading: session === undefined,
+    callbackError,
+    async signInWithGoogle() {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (error) throw error;
+    },
+    async signOut() {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    },
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

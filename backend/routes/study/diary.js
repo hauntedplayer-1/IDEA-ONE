@@ -57,9 +57,10 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/study/diary/:id
 router.patch("/:id", async (req, res, next) => {
   try {
+    const { date, title, content, mood, tags, wordCount } = req.body;
     const entry = await DiaryEntry.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.uid },
-      req.body,
+      { date, title, content, mood, tags, wordCount },
       { new: true, runValidators: true }
     );
     if (!entry) return res.status(404).json({ success: false, message: "Entry not found" });

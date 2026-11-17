@@ -34,9 +34,10 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/study/kanban/:boardId
 router.patch("/:boardId", async (req, res, next) => {
   try {
+    const { title, description, columns } = req.body;
     const board = await KanbanBoard.findOneAndUpdate(
       { _id: req.params.boardId, userId: req.user.uid },
-      req.body,
+      { title, description, columns },
       { new: true, runValidators: true }
     );
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });

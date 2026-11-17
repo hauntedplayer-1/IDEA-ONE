@@ -63,9 +63,10 @@ router.post("/", async (req, res, next) => {
 // PATCH /api/study/timeblocks/:id
 router.patch("/:id", async (req, res, next) => {
   try {
+    const { date, startTime, endTime, title, description, color, completed, category } = req.body;
     const block = await TimeBlock.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.uid },
-      req.body,
+      { date, startTime, endTime, title, description, color, completed, category },
       { new: true, runValidators: true }
     );
     if (!block) return res.status(404).json({ success: false, message: "Block not found" });
