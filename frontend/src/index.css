@@ -231,7 +231,7 @@ textarea.field { resize: vertical; }
 .empty-state > p { color: var(--muted); font-size: .88rem; max-width: 26rem; }
 .empty-state .btn { margin-top: .45rem; }
 .empty-icon { display: grid; place-items: center; height: 3rem; width: 3rem; margin-bottom: .15rem; border: 1px solid var(--line); border-radius: 14px; color: var(--accent); background: var(--canvas); }
-.error-text { color: var(--danger-ink); font-size: .85rem; }
+.error-text { color: var(--danger-ink); font-size: .85rem; overflow-wrap: anywhere; }
 .spinner { width: 1.4rem; height: 1.4rem; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .enter-item { animation: enter 380ms var(--enter-curve) both; animation-delay: var(--entry-delay, 0ms); }

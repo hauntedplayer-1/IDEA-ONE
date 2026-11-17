@@ -39,7 +39,7 @@ router.post("/quick", devRateLimit, quickAction);
 // GET /api/study/ai/status
 // Returns whether the API key is configured (does NOT expose the key)
 router.get("/status", (req, res) => {
-  const configured = !!process.env.GEMINI_API_KEY;
+  const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
   res.json({
     success: true,
     configured,

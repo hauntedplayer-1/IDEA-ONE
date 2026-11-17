@@ -66,13 +66,31 @@ Professional yet warm. Like a brilliant senior student who genuinely wants you t
 let _ai = null;
 
 function getClient() {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not configured. Add it to your .env file.");
-  }
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
   if (!_ai) {
-    _ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    _ai = new GoogleGenAI({ apiKey, vertexai: false });
   }
   return _ai;
+}
+
+function sendGeminiError(res, error) {
+  const status = Number(error.status);
+  console.error("[ARIA] Gemini request failed", Number.isInteger(status) ? status : "unknown status");
+
+  if ([401, 403].includes(status)) {
+    return res.status(503).json({
+      success: false,
+      message: "Aria's Gemini credentials were rejected. Ask the workspace administrator to check the Gemini API key.",
+    });
+  }
+  if (status === 429) {
+    return res.status(429).json({ success: false, message: "Aria has reached its Gemini usage limit. Try again later." });
+  }
+  if (status === 400) {
+    return res.status(400).json({ success: false, message: "Gemini couldn't process this request. Try a shorter prompt or a different attachment." });
+  }
+  return res.status(502).json({ success: false, message: "Aria couldn't get a response from Gemini. Try again shortly." });
 }
 
 // ─── Build the contents array from request data ───────────────
@@ -121,7 +139,7 @@ function buildContents(history, message, fileData) {
  *
  * Response: { success, reply, model }
  */
-const chat = async (req, res, next) => {
+const chat = async (req, res) => {
   try {
     const { message, history, fileData } = req.body;
 
@@ -129,17 +147,8 @@ const chat = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "message field is required." });
     }
 
-    // Guard: API key missing → friendly 503 instead of server crash
-    let ai;
-    try {
-      ai = getClient();
-    } catch (configErr) {
-      return res.status(503).json({
-        success: false,
-        message: configErr.message,
-        hint: "Set GEMINI_API_KEY in backend/.env and restart the server.",
-      });
-    }
+    const ai = getClient();
+    if (!ai) return res.status(503).json({ success: false, message: "Aria is waiting for a Gemini API key." });
 
     const contents = buildContents(history, message.trim(), fileData);
 
@@ -157,9 +166,7 @@ const chat = async (req, res, next) => {
       model: MODEL_ID,
     });
   } catch (err) {
-    // Surface Gemini API errors clearly without crashing
-    console.error("[AI Controller] Gemini error:", err.message);
-    next(err);
+    return sendGeminiError(res, err);
   }
 };
 
@@ -169,7 +176,7 @@ const chat = async (req, res, next) => {
  * Accepts { action, context } where action is one of:
  *   "flashcards" | "roadmap" | "summary" | "exam_prep"
  */
-const quickAction = async (req, res, next) => {
+const quickAction = async (req, res) => {
   try {
     const { action, context, fileData } = req.body;
 
@@ -185,11 +192,8 @@ const quickAction = async (req, res, next) => {
       return res.status(400).json({ success: false, message: `Unknown action: ${action}` });
     }
 
-    let ai;
-    try { ai = getClient(); }
-    catch (configErr) {
-      return res.status(503).json({ success: false, message: configErr.message });
-    }
+    const ai = getClient();
+    if (!ai) return res.status(503).json({ success: false, message: "Aria is waiting for a Gemini API key." });
 
     const userParts = [];
     if (fileData?.data && fileData?.mimeType) {
@@ -205,8 +209,7 @@ const quickAction = async (req, res, next) => {
 
     res.json({ success: true, reply: result.text, action, model: MODEL_ID });
   } catch (err) {
-    console.error("[AI Controller] Quick action error:", err.message);
-    next(err);
+    return sendGeminiError(res, err);
   }
 };
 
