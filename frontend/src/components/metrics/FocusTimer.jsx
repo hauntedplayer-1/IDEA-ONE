@@ -1,3 +1,4 @@
+import SmoothSelect from '../tools/SmoothSelect';
 import NumberFlow from '@number-flow/react';
 import { useReducedMotion } from 'motion/react';
 import Icon from '../layout/Icon';
@@ -21,12 +22,8 @@ export default function FocusTimer({ timer }) {
           <p className="eyebrow">The quiet hour</p>
           <h2 id="focus-title">Focus timer</h2>
         </div>
-        <label>
-          <span className="sr-only">Timer preset</span>
-          <select className="field timer-select" value={presetKey} onChange={(event) => reset(event.target.value)} disabled={running}>
-            {Object.entries(PRESETS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
-          </select>
-        </label>
+        <SmoothSelect label="Timer preset" value={presetKey} disabled={running} onChange={reset} options={Object.entries(PRESETS).map(([value,item])=>({value,label:item.label}))}/>
+
       </div>
 
       <div className={`timer-face ${running ? 'timer-active' : ''}`}>

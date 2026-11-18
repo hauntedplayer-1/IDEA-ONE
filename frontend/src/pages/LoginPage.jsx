@@ -31,6 +31,7 @@ export default function LoginPage() {
           {submitting ? 'Opening Google…' : 'Continue with Google'}
         </button>
         {error && <p className="form-error" role="alert">{error}</p>}
+        <nav className="info-links"><a href="#privacy">Privacy policy</a><a href="#creators">About the creators</a></nav>
       </section>
     </main>
   );

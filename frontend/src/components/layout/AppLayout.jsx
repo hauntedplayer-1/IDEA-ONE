@@ -6,8 +6,6 @@ import Icon from './Icon';
 import Sidebar from './Sidebar';
 import VisualLayer from './VisualLayer';
 import ScrollProgress from './ScrollProgress';
-import ContactFooter from './ContactFooter';
-import ThemeSwitcher from './ThemeSwitcher';
 import { useFocusTimer } from '../metrics/useFocusTimer';
 import { useAuth } from '../../context/AuthContext';
 
@@ -23,7 +21,7 @@ export default function AppLayout() {
   const [signOutError, setSignOutError] = useState('');
 
   const handleSignOut = async () => {
-    if(!confirmLeavingEdits())return;
+    if(!await confirmLeavingEdits())return;
     setSignOutError('');
     try {
       await signOut();
@@ -46,9 +44,9 @@ export default function AppLayout() {
     };
   }, []);
 
-  const navigate = (id, savedId = null) => {
+  const navigate = async (id, savedId = null) => {
     if(id===activeId && (!savedId || savedId===artifactId)){mobileMenu.current?.close();profile.current?.close();return;}
-    if((id!==activeId || (savedId && savedId!==artifactId)) && !confirmLeavingEdits())return;
+    if((id!==activeId || (savedId && savedId!==artifactId)) && !await confirmLeavingEdits())return;
     setArtifactId(typeof savedId === 'string' ? savedId : null);
     mobileMenu.current?.close();
     profile.current?.close();
@@ -86,7 +84,7 @@ export default function AppLayout() {
               <Icon name="calendar" size={16} />
               {date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
             </time>
-            <ThemeSwitcher />
+
             <button type="button" className="profile-button" aria-label="Open workspace profile"
               aria-haspopup="dialog" onClick={() => profile.current.showModal()}>
               <Icon name="user" size={18} />
@@ -96,7 +94,7 @@ export default function AppLayout() {
         <main id="workspace" ref={main} tabIndex={-1} className="workspace">
           <ContentPanel artifactId={artifactId} activeItem={activeItem} date={date} onNavigate={navigate} timer={timer} />
         </main>
-        <ContactFooter />
+
       </div>
       <dialog ref={profile} className="profile-dialog paper-card" aria-labelledby="profile-title"
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>

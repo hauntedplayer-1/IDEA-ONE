@@ -1,3 +1,4 @@
+import { confirmAction } from '../../lib/confirmAction';
 import { useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
@@ -71,7 +72,7 @@ export default function MindMaps({ artifactId } = {}) {
     (redo ? stack.past : stack.future).push(nodes); setNodes(next); persist(next);
   };
   const create = async () => {
-    if(pending && !window.confirm('Discard unsaved map edits and create a new map?'))return;
+    if(pending && !await confirmAction('Discard unsaved map edits and create a new map?'))return;
     setNaming('create');
   };
   const fit = () => {
@@ -80,8 +81,8 @@ export default function MindMaps({ artifactId } = {}) {
     setZoom(Math.min(1.5, Math.max(0.1, Math.min(viewport.current.clientWidth / right, viewport.current.clientHeight / bottom))));
     viewport.current.scrollTo(0, 0);
   };
-  const removeBranch = () => {
-    if (!chosen?.parent || !window.confirm('Delete this branch and all its children?')) return;
+  const removeBranch = async () => {
+    if (!chosen?.parent || !await confirmAction('Delete this branch and all its children?')) return;
     change(nodes.filter(node => node.id !== chosen.id && !isDescendant(nodes, node.id, chosen.id))); setNodeId(null);
   };
 
@@ -93,7 +94,7 @@ export default function MindMaps({ artifactId } = {}) {
       await refetch();setNaming(null);setStatus('Saved');
     }} />}
     <div className="tool-toolbar artifact-toolbar" inert={Boolean(naming)}>
-      <select aria-label="Choose a mind map" value={active?._id || ''} onChange={event => { if(pending && !window.confirm('Discard unsaved map edits and open another map?'))return;setDraft(null);setSelected(event.target.value); setNodeId(null); setStatus(''); }}>
+      <select aria-label="Choose a mind map" value={active?._id || ''} onChange={async event => { const nextId=event.target.value; if(pending && !await confirmAction('Discard unsaved map edits and open another map?'))return;setDraft(null);setSelected(nextId); setNodeId(null); setStatus(''); }}>
         <option value="">Choose a map</option>{maps?.map(map => <option key={map._id} value={map._id}>{map.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New map</button>
@@ -103,7 +104,7 @@ export default function MindMaps({ artifactId } = {}) {
         <button className="btn btn-ghost" onClick={fit}>Fit map</button>
         <details className="artifact-menu"><summary>Map options</summary><div>
           <button className="btn btn-ghost" onClick={() => setNaming('rename')}>Rename</button>
-          <button className="btn btn-ghost" onClick={async () => { if (!window.confirm('Delete this map?')) return; try { await artifactApi.remove(active._id); setSelected(''); setNodeId(null); await refetch(); } catch (err) { setSaveError(err.message); } }}>Delete map</button>
+          <button className="btn btn-ghost" onClick={async () => { if (!await confirmAction('Delete this map?')) return; try { await artifactApi.remove(active._id); setSelected(''); setNodeId(null); await refetch(); } catch (err) { setSaveError(err.message); } }}>Delete map</button>
         </div></details>
         <label className="canvas-zoom">Zoom <input type="range" min="0.1" max="1.5" step="0.05" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
       </>}

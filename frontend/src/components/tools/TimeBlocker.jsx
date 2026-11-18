@@ -1,3 +1,4 @@
+import DateField from './DateField';
 import Checkbox from './Checkbox';
 import { useRef, useState } from 'react';
 import { useApi, useMutation } from '../../hooks/useApi';
@@ -109,7 +110,7 @@ export default function TimeBlocker() {
     <div className="tool-stack">
       <Card className="tool-toolbar">
         <Field label="Schedule date">
-          <Input type="date" disabled={Boolean(editor)} value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} />
+          <DateField disabled={Boolean(editor)} value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} />
         </Field>
         <Btn ref={addButton} disabled={Boolean(editor)} onClick={open}><Icon name="plus" size={16} /> Add time block</Btn>
       </Card>

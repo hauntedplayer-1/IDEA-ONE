@@ -1,3 +1,4 @@
+import { confirmAction } from '../../lib/confirmAction';
 import Checkbox from './Checkbox';
 import { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
@@ -29,7 +30,7 @@ export default function Flashcards({ artifactId } = {}) {
 
 
   const create = async () => {
-    if(pending && !window.confirm('Discard unsaved card edits and create a new deck?'))return;
+    if(pending && !await confirmAction('Discard unsaved card edits and create a new deck?'))return;
     setNaming('create');
   };
 
@@ -53,12 +54,12 @@ export default function Flashcards({ artifactId } = {}) {
       await refetch();setNaming(null);setStatus('Saved');
     }} />}
     <div className="tool-toolbar artifact-toolbar" inert={Boolean(naming)}>
-      <select aria-label="Choose a flashcard deck" value={deck?._id || ''} onChange={(event) => { if(pending && !window.confirm('Discard unsaved card edits and open another deck?'))return;setDraft(null);setSelected(event.target.value); setIndex(0); setShowAnswer(false); }}>
+      <select aria-label="Choose a flashcard deck" value={deck?._id || ''} onChange={async (event) => { const nextId=event.target.value; if(pending && !await confirmAction('Discard unsaved card edits and open another deck?'))return;setDraft(null);setSelected(nextId); setIndex(0); setShowAnswer(false); }}>
         <option value="">Choose a deck</option>{decks?.map((item) => <option key={item._id} value={item._id}>{item.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New deck</button><button className="btn btn-ghost" onClick={() => setEditing(!editing)}>{editing ? 'Study deck' : 'Edit deck'}</button>
       {deck && <><button className="btn btn-ghost" onClick={() => setNaming('rename')}>Rename</button>
-      <button className="btn btn-ghost" onClick={async () => { if (window.confirm('Delete this deck?')) { try { await artifactApi.remove(deck._id); setSelected(''); setIndex(0); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Delete deck</button></>}
+      <button className="btn btn-ghost" onClick={async () => { if (await confirmAction('Delete this deck?')) { try { await artifactApi.remove(deck._id); setSelected(''); setIndex(0); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Delete deck</button></>}
       <span role="status" className="metric-detail">{status}</span>
     {deck && editing && <button className="btn btn-ghost" onClick={() => {
         const cards = [...draftCards, { id: crypto.randomUUID(), front: '', back: '', formula: '' }];

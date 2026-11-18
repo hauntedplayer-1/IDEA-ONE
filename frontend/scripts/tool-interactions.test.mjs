@@ -6,6 +6,7 @@ import React from 'react';
 const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'http://localhost'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
+dom.window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};dom.window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
 globalThis.HTMLElement=dom.window.HTMLElement;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 window.PointerEvent=class extends window.MouseEvent {constructor(type,options={}){super(type,options);this.pointerId=options.pointerId ?? 1;this.pointerType=options.pointerType || 'touch';}};
 window.HTMLElement.prototype.setPointerCapture=()=>{};
@@ -60,7 +61,8 @@ test('failed deck edits survive refresh/deletion and block leaving until explici
   store.items=[];await act(async()=>{await store.refresh();});
   assert.equal(screen.getByRole('textbox',{name:'Question'}).value,'Keep my edits','remote deletion must not hide the local draft');
   store.items=[{_id:'deck',kind:'flashcard-deck',title:'Deck',revision:5,content:{cards:[{id:'card',front:'Server edit',back:'Answer',formula:''}]}}];
-  window.confirm=()=>true;fireEvent.click(screen.getByRole('button',{name:'Load saved version'}));
+  fireEvent.click(screen.getByRole('button',{name:'Load saved version'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Continue anyway'}));
   await waitFor(()=>assert.equal(screen.getByRole('textbox',{name:'Question'}).value,'Server edit'));
   await waitFor(()=>assert.equal(hasPendingChanges(),false));
   store.failure=null;fireEvent.change(screen.getByRole('textbox',{name:'Question'}),{target:{value:'New edit'}});fireEvent.blur(screen.getByRole('textbox',{name:'Question'}));
@@ -74,7 +76,8 @@ test('pinboard conflict recovery restores saved text and clears pending changes'
   const note=screen.getByRole('textbox',{name:'Note'});fireEvent.change(note,{target:{value:'Local note edit'}});fireEvent.blur(note);
   await screen.findByRole('button',{name:'Download edits'});assert.equal(hasPendingChanges(),true);
   store.items[0]={...store.items[0],revision:4,content:{...store.items[0].content,text:'Server note',width:300,height:270}};
-  window.confirm=()=>true;fireEvent.click(screen.getByRole('button',{name:'Load saved version'}));
+  fireEvent.click(screen.getByRole('button',{name:'Load saved version'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Continue anyway'}));
   await waitFor(()=>assert.equal(screen.getByRole('textbox',{name:'Note'}).value,'Server note'));
   await waitFor(()=>assert.equal(hasPendingChanges(),false));
   assert.equal(screen.getByRole('combobox',{name:'Note size'}).value,'300');
@@ -164,4 +167,17 @@ test('failed deck creation retains the entered name and supports retry without a
   fireEvent.click(screen.getByRole('button',{name:'Save name'}));
   await waitFor(()=>assert.equal(screen.getByRole('combobox',{name:'Choose a flashcard deck'}).value,'new-deck'));
   assert.equal(screen.getByRole('textbox',{name:'Question'}).value,'Question');assert.equal(store.items[1].title,'My manual deck');
+});
+test('in-page confirmation keeps editing by default and supports explicit continue',async()=>{
+ const {confirmAction}=await server.ssrLoadModule('/src/lib/confirmAction.js');
+ const first=confirmAction('Discard a local draft?');
+ const stay=await screen.findByRole('button',{name:'Keep editing'});assert.equal(document.activeElement,stay);fireEvent.click(stay);assert.equal(await first,false);
+ const next=confirmAction('Continue with this action?');fireEvent.click(await screen.findByRole('button',{name:'Continue anyway'}));assert.equal(await next,true);assert.equal(document.querySelector('dialog'),null);
+});
+test('timer menu supports keyboard choice and date calendar emits the chosen ISO date',async()=>{
+ const {default:Menu}=await server.ssrLoadModule('/src/components/tools/SmoothSelect.jsx');let selected;
+ render(React.createElement(Menu,{label:'Timer preset',value:'focus',onChange:value=>{selected=value;},options:[{value:'focus',label:'Focus'},{value:'sprint',label:'Sprint'}]}));
+ const trigger=screen.getByRole('button',{name:'Timer preset'});fireEvent.keyDown(trigger,{key:'ArrowDown'});await screen.findByRole('listbox');fireEvent.click(screen.getByRole('option',{name:'Sprint'}));assert.equal(selected,'sprint');assert.equal(document.activeElement,trigger);cleanup();
+ const {default:DateField}=await server.ssrLoadModule('/src/components/tools/DateField.jsx');let date;
+ render(React.createElement(DateField,{value:'2026-11-19','aria-label':'Schedule date',onChange:event=>{date=event.target.value;}}));fireEvent.click(screen.getByRole('button',{name:'Open calendar'}));fireEvent.click(screen.getByRole('button',{name:'2026-11-23'}));assert.equal(date,'2026-11-23');assert.equal(screen.queryByRole('group',{name:'Choose date'}),null);
 });

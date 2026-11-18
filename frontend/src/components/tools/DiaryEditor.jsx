@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react';
+import usePendingChanges from '../../hooks/usePendingChanges';
+import { confirmLeavingEdits } from '../../lib/pendingChanges';
+import DateField from './DateField';
+import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useApi } from '../../hooks/useApi';
 import { diaryApi } from '../../lib/api';
@@ -23,18 +26,22 @@ function EditorPane({ date, existing, onSaved }) {
   const saveTimer = useRef(null);
   const revision = useRef(0);
   const queue = useRef(Promise.resolve());
+  const mounted=useRef(true);
+  usePendingChanges(status==='Changes pending'||status==='Saving…');
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;clearTimeout(saveTimer.current);};},[]);
 
   const save = (draft, version) => {
     clearTimeout(saveTimer.current);
     setStatus('Saving…');
     setError('');
     queue.current = queue.current.then(async () => {
+      if(!mounted.current)return;
       try {
         await diaryApi.saveByDate(date, buildDiaryPayload(draft));
-        if (revision.current === version) setStatus('Saved');
-        onSaved();
+        if (mounted.current && revision.current === version) setStatus('Saved');
+        if(mounted.current)onSaved();
       } catch (err) {
-        if (revision.current === version) {
+        if (mounted.current && revision.current === version) {
           setStatus('Changes pending');
           setError(err.message);
         }
@@ -105,7 +112,7 @@ export default function DiaryEditor() {
       <Card className="journal-list">
         <h2>Entries</h2>
         <Field label="Entry date">
-          <Input type="date" value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} />
+          <DateField value={date} onChange={async event => { const next=event.target.value; if(next && await confirmLeavingEdits())setDate(next); }} />
         </Field>
         {loading && !entries && <Spinner />}
         {error && <ErrorBanner message={error} onRetry={refetch} />}
@@ -122,7 +129,7 @@ export default function DiaryEditor() {
             const key = entry.date.slice(0, 10);
             return (
               <li key={entry._id}>
-                <button type="button" className="entry-item" aria-current={date === key ? 'date' : undefined} onClick={() => setDate(key)}>
+                <button type="button" className="entry-item" aria-current={date === key ? 'date' : undefined} onClick={async () => {if(await confirmLeavingEdits())setDate(key);}}>
                   <span aria-label={MOODS[entry.mood]}>{entry.mood}</span>
                   <span><strong>{entry.title || 'Untitled entry'}</strong><small>{formatDate(key)} · {entry.wordCount} words</small></span>
                 </button>

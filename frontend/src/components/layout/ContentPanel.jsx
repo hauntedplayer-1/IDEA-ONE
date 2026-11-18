@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { NAV_ITEMS } from '../../config/navigation';
 import { useProductivity } from '../../context/ProductivityContext';
 import { FocusTimer, MetricsPanel } from '../metrics';
@@ -11,9 +11,11 @@ import Flashcards from '../tools/Flashcards';
 import PdfSpace from '../tools/PdfSpace';
 import ToolErrorBoundary from '../tools/ToolErrorBoundary';
 
+import KanbanBoard from '../tools/KanbanBoard';
+import DiaryEditor from '../tools/DiaryEditor';
 const TOOLS = {
-  kanban: lazy(() => import('../tools/KanbanBoard')),
-  diary: lazy(() => import('../tools/DiaryEditor')),
+  kanban: KanbanBoard,
+  diary: DiaryEditor,
   pinboard: Pinboard,
   'mind-maps': MindMaps,
   flashcards: Flashcards,
@@ -86,7 +88,7 @@ function DashboardView({ date, onNavigate, timer }) {
           </div>
         </aside>
       </div>
-      <section className="paper-card schedule-dashboard"><p className="eyebrow">Today</p><h2>Schedule</h2><TimeBlocker /></section>
+      <section className="paper-card schedule-dashboard"><h2>Schedule</h2><TimeBlocker /></section>
     </div>
   );
 }

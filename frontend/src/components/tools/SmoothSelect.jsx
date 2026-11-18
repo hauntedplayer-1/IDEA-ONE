@@ -1,0 +1,7 @@
+import { useEffect, useId, useRef, useState } from 'react';
+export default function SmoothSelect({value,onChange,options,disabled,label}) {
+ const [open,setOpen]=useState(false);const id=useId(),root=useRef(null),trigger=useRef(null);
+ useEffect(()=>{const close=e=>{if(!root.current?.contains(e.target))setOpen(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[]);
+ const choose=value=>{onChange(value);setOpen(false);trigger.current?.focus();};
+ return <div className="smooth-select" ref={root} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setOpen(true);setTimeout(()=>{const buttons=root.current?.querySelectorAll('[role=option]') || [];const index=Array.from(buttons).indexOf(document.activeElement);buttons[(index+(e.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();});}}}><button ref={trigger} type="button" className="select-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={id} disabled={disabled} onClick={()=>setOpen(!open)}>{options.find(item=>item.value===value)?.label}<span aria-hidden="true">⌄</span></button>{open&&<div id={id} role="listbox" aria-label={label} className="select-options">{options.map(item=><button type="button" role="option" aria-selected={value===item.value} key={item.value} onClick={()=>choose(item.value)}>{item.label}</button>)}</div>}</div>;
+}
