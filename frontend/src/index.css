@@ -495,3 +495,11 @@ button,.interactive-card{position:relative}
 :is(button,.interactive-card):is(:hover,:focus-visible,:active):not(:disabled)::after{opacity:1;animation:rainbow-edge 2.8s linear infinite}.navigation-rail button::after{display:none}
 @media(prefers-reduced-motion:reduce){.select-options,.calendar-panel{animation:none}:is(button,.interactive-card):is(:hover,:focus-visible,:active)::after{animation:none}}
 @media(max-width:600px){.confirmation-actions{flex-direction:column}.pinboard>header h2{width:100%}.calendar-panel{left:auto;right:0}}
+/* Keep popovers above neighboring translucent cards, including on narrow screens. */
+.paper-card:has(.calendar-panel),.timer-card:has(.select-options){position:relative;z-index:60}
+.calendar-panel{background:#101010;backdrop-filter:none}
+@media(max-width:600px){.calendar-panel{left:0;right:auto;max-width:calc(100vw - 64px)}}
+:is(.metric-card,.timer-card,.quick-card){position:relative}
+:is(.metric-card,.timer-card,.quick-card)::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--edge-angle),transparent 0deg 235deg,#f44336 245deg,#ff9800 260deg,#ffeb3b 275deg,#4caf50 290deg,#2196f3 305deg,#3f51b5 320deg,#9c27b0 335deg,transparent 350deg);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;opacity:0;transition:opacity .25s}
+:is(.metric-card,.timer-card,.quick-card):hover::after{opacity:1;animation:rainbow-edge 2.8s linear infinite}
+@media(prefers-reduced-motion:reduce){:is(.metric-card,.timer-card,.quick-card):hover::after{animation:none}}
