@@ -6,7 +6,6 @@ export default function MetricsPanel() {
   const cards = [
     { icon: 'timer', label: 'Focus minutes', value: metrics.focusMinutes, detail: `${metrics.sessionsCount} focus sessions`, tone: 'coffee' },
     { icon: 'kanban', label: 'Kanban done', value: metrics.kanbanCompleted, detail: 'Completed cards', tone: 'sage' },
-    { icon: 'check', label: 'Matrix done', value: metrics.eisenhowerCompleted, detail: 'Completed priorities', tone: 'sage' },
     { icon: 'flame', label: 'Study streak', value: `${metrics.streakDays}d`, detail: `${metrics.totalCompleted} tasks completed`, tone: 'terra' },
   ];
 

@@ -2,19 +2,23 @@ import { Suspense, lazy, useEffect } from 'react';
 import { NAV_ITEMS } from '../../config/navigation';
 import { useProductivity } from '../../context/ProductivityContext';
 import { FocusTimer, MetricsPanel } from '../metrics';
-import { EmptyState, Spinner } from '../tools/ui';
+import { Spinner } from '../tools/ui';
 import Icon from './Icon';
+import TimeBlocker from '../tools/TimeBlocker';
+import Pinboard from '../tools/Pinboard';
+import MindMaps from '../tools/MindMaps';
+import Flashcards from '../tools/Flashcards';
 
 const TOOLS = {
   kanban: lazy(() => import('../tools/KanbanBoard')),
-  timelines: lazy(() => import('../tools/TimeBlocker')),
-  eisenhower: lazy(() => import('../tools/EisenhowerMatrix')),
   diary: lazy(() => import('../tools/DiaryEditor')),
   'pdf-space': lazy(() => import('../tools/PdfSpace')),
+  pinboard: Pinboard,
+  'mind-maps': MindMaps,
+  flashcards: Flashcards,
 };
 
 const QUICK_ACTIONS = [
-  { id: 'timelines', title: 'Plan your day', description: 'Set aside time for what matters.' },
   { id: 'kanban', title: 'Open Kanban', description: 'See what’s next on your board.' },
   { id: 'diary', title: 'Write a reflection', description: 'Capture what you learned.' },
 ];
@@ -81,6 +85,7 @@ function DashboardView({ date, onNavigate, timer }) {
           </div>
         </aside>
       </div>
+      <section className="paper-card schedule-dashboard"><p className="eyebrow">Today</p><h2>Schedule</h2><TimeBlocker /></section>
     </div>
   );
 }
@@ -96,11 +101,7 @@ export default function ContentPanel({ activeItem, date, onNavigate, timer }) {
         <h1>{activeItem.label}</h1>
         <p>{activeItem.description}</p>
       </header>
-      {Tool ? <Suspense fallback={<Spinner />}><Tool /></Suspense> : (
-        <EmptyState icon="repeat" title="Spaced repetition is coming"
-          subtitle="In the meantime, reserve a few minutes for review in your timeline."
-          action={<button type="button" className="btn btn-primary" onClick={() => onNavigate('timelines')}>Open timelines</button>} />
-      )}
+      {Tool && <Suspense fallback={<Spinner />}><Tool /></Suspense>}
     </div>
   );
 }

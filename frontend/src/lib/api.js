@@ -56,12 +56,11 @@ export const timeblockApi = {
   deleteBlock:  (id)      => api.delete(`/study/timeblocks/${id}`),
 };
 
-export const eisenhowerApi = {
-  getTasks:    (params)    => api.get("/study/eisenhower", { params }),
-  createTask:  (data)      => api.post("/study/eisenhower", data),
-  updateTask:  (id, data)  => api.patch(`/study/eisenhower/${id}`, data),
-  toggleTask:  (id)        => api.patch(`/study/eisenhower/${id}/toggle`),
-  deleteTask:  (id)        => api.delete(`/study/eisenhower/${id}`),
+export const artifactApi = {
+  list: (kind) => api.get(`/study/artifacts/${kind}`),
+  create: (data) => api.post('/study/artifacts', data),
+  update: (id, data) => api.patch(`/study/artifacts/${id}`, data),
+  remove: (id) => api.delete(`/study/artifacts/${id}`),
 };
 
 export const diaryApi = {
