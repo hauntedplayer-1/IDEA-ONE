@@ -92,3 +92,11 @@ Five new focused tests cover recovery from 503, the attempt cap, non-retryable e
 Render confirmed commit 8682f67 live on November 18, 2026. Retrying the existing failed QA Photosynthesis generation succeeded. Its result link opened the saved map with Photosynthesis at the center and the three requested main branches (Light energy; Water and carbon dioxide; Glucose and oxygen), plus supporting child ideas. After a full browser refresh and reopening Mind Maps, the same map and contents loaded from the account library. This verifies topic-to-map generation, result navigation, and persistence in the deployed signed-in workspace. It does not establish whether that successful request needed an automatic provider retry.
 
 All 20 backend tests passed for this release. Live PDF/formula accuracy, two-account isolation, and touch interaction acceptance remain outstanding; the full upgrade plan is not yet marked complete.
+
+## PDF formula-card acceptance and presentation
+
+A controlled two-page PDF was uploaded in the signed-in production workspace. It contained Newton's second law and kinetic energy on page 1, Ohm's law on page 2, and a deliberate repeat of Newton's law. A natural-language request created a saved three-card deck, with no extra repeated card. All three answers contained the expected equations, supplied symbols/units, conditions, and correct physical-page references (1, 1, 2). KaTeX displayed the equations visually. The deck remained available after refreshing the browser and reopening Flashcards. This checks a clean text PDF; scanned handwriting, OCR ambiguity, complex equations, and large page batches still need separate acceptance.
+
+The live check exposed cards shrinking to their question text's width, and redundant details in generated answer text. Cards now use the available width up to 680px regardless of question length. Formula-card instructions explicitly separate the concise answer, LaTeX equation, symbols/units, and conditions. The first generation request now uses the same LaTeX instructions as JSON repair. Existing generated decks are preserved.
+
+Release checks: 20 backend tests, nine frontend interaction/queue checks, frontend lint, and production build passed. Two-account live isolation and touch/pen acceptance remain pending.
