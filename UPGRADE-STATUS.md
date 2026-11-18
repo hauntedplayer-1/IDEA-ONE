@@ -78,3 +78,11 @@ Mind-map text undo captures the actual state at focus time rather than a potenti
 Nine frontend checks now cover queued revision chains, transient failures, conflict protection, safe reload, map undo with pending writes, deck recovery after remote deletion, Pinboard conflict recovery, overlapping-note ordering, and deletion during a pending save. Interaction checks use React Testing Library and JSDOM with mocked API persistence; run npm test in frontend. These are in addition to render checks and the existing backend checks.
 
 Live browser inspection remains unavailable: the Idea-One Edge window is minimized, and launching Edge did not restore that window through the available controls. No live account or provider acceptance is claimed.
+
+## Live provider failure diagnosis
+
+The deployed signed-in workspace was reached. A conversational question about mind maps returned an explanation without a creation link. A subsequent small mind-map creation reached the persisted generation job but failed. Render application logs identify Gemini status 503 (temporary service unavailability); no credential rejection was observed in that check.
+
+Model calls now share a bounded retry policy: at most three total attempts, exponential delay with jitter, and an overall 120-second provider-call budget. SDK retries are explicitly disabled for these calls to avoid multiplying attempts. Every actual attempt reserves an application allowance step. Quota/authentication/validation errors are not auto-retried. Exhausted temporary provider errors receive a specific service-busy response.
+
+Five new focused tests cover recovery from 503, the attempt cap, non-retryable errors, allowance enforcement before retries, and shrinking per-attempt timeouts. Existing backend checks remain part of the release gate. A successful post-fix live generation is still required before claiming recovery.

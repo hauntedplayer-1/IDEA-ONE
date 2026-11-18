@@ -31,7 +31,7 @@ test('failed groups are explicit and retries reuse completed analysis',async t=>
     const subset=await PDFDocument.load(await file.arrayBuffer());const pages=subset.getPages().map(page=>page.getWidth()-100);const uri='source-'+pages[0];sources.set(uri,pages);return {uri,name:uri,state:'ACTIVE'};
   }},models:{generateContent:async({contents})=>{
     calls++;const pages=sources.get(contents[0].parts[0].fileData.fileUri);
-    if(failMiddle && pages[0]===13)throw Object.assign(new Error('provider failed'),{status:502});
+    if(failMiddle && pages[0]===13)throw Object.assign(new Error('provider failed'),{status:400});
     return {text:JSON.stringify({formulas:[{equation:'E'+pages[0],page:pages[0]}],processedPages:pages,unreadablePages:[],coverage:'returned group'})};
   }}};
   const input={userId:'owner',body:{documentId:doc._id,pages:'1-36'},ai,model:'fixture',kind:'flashcard-deck'};
