@@ -250,7 +250,7 @@ async function generateArtifact(req, res) {
   const instructions = kind === "mind-map"
     ? "Return JSON with title and nodes [{id,text,parent}]. Include one root and up to 18 concise connected ideas."
     : cardMode==='concept' ? "Return JSON with title and cards [{front,back,page,uncertain}]. Create up to 24 concept recall cards, definitions, and applications. Ground document cards in supplied source concepts and retain source page citations. Do not invent equations."
-    : "Return JSON with title and cards [{front,back,formula,page,symbols,conditions,uncertain}]. Create up to 24 study cards. For documents, prioritize formulas, explain symbols and conditions, preserve equations, and include PDF page numbers. Keep back to a brief explanation or formula name. Put the LaTeX equation only in formula, variable meanings and units only in symbols, and restrictions only in conditions; the interface displays these fields separately. Do not repeat those details in back.";
+    : "Return JSON with title and cards [{front,back,formula,page,symbols,conditions,uncertain}]. Create up to 24 study cards. For documents, prioritize formulas, explain symbols and conditions, preserve equations, and include PDF page numbers. Keep back to a brief explanation or formula name. Put the LaTeX equation only in formula, variable meanings and units only in symbols, and restrictions only in conditions; the interface displays these fields separately. Use plain text strings for front, back, symbols, and conditions. Do not repeat those details in back.";
   const parts = [];
   if (fileData?.mimeType && (fileData.data || fileData.uri)) { parts.push(filePart(fileData)); if(fileData.pageNote) parts.push({text:fileData.pageNote}); }
   parts.push({ text: instructions + "\nRequest: " + prompt.trim() });
@@ -290,10 +290,11 @@ async function generateArtifact(req, res) {
       })) };
     } else {
       if (!Array.isArray(parsed.cards) || !parsed.cards.length) throw new Error("No flashcards");
+      const {readableText}=require('../lib/artifactText');
       content = { cards: parsed.cards.slice(0, 24).map((card, index) => ({
-        id: "card-" + index, front: String(card.front || "").slice(0, 600),
-        back: String(card.back || "").slice(0, 1200), formula: String(card.formula || "").slice(0, 600),
-        uncertain: card.uncertain === true, symbols: String(card.symbols || "").slice(0, 1200), conditions: String(card.conditions || "").slice(0, 1200),
+        id: "card-" + index, front: readableText(card.front,600),
+        back: readableText(card.back), formula: typeof card.formula==='string' ? card.formula.slice(0,600) : '',
+        uncertain: card.uncertain === true || (card.formula!=null && typeof card.formula!=='string'), symbols: readableText(card.symbols), conditions: readableText(card.conditions),
         page: Number.isInteger(card.page) ? card.page : null,
       })) };
     }

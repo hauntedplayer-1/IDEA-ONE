@@ -16,6 +16,8 @@ test('bounded groups and normalized page citations',()=>{
   assert.equal(result.formulas[0].page,null);assert.equal(result.formulas[0].uncertain,true);
   assert.deepEqual(result.processedPages,[1]);assert.deepEqual(result.unreadablePages,[2]);
   assert.throws(()=>normalizeAnalysis({formulas:'invalid'},[1],'formulas'));
+  const structured=normalizeAnalysis({formulas:[{equation:'E',symbols:[{symbol:'C',meaning:'capacitance'}],conditions:['ideal capacitor'],page:1}]},[1],'formulas');
+  assert.match(structured.formulas[0].symbols,/capacitance/);assert.equal(structured.formulas[0].conditions,'ideal capacitor');
 });
 test('failed groups are explicit and retries reuse completed analysis',async t=>{
   const pdf=await PDFDocument.create();for(let i=1;i<=36;i++)pdf.addPage([100+i,200]);

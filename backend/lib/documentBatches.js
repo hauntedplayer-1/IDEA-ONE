@@ -3,6 +3,7 @@ const DocumentAnalysis = require('../models/DocumentAnalysis');
 const {selectedPages,resolveSource,filePart,fail} = require('./documents');
 const {reserveRequest} = require('./aiBudget');
 const {generateWithRetry} = require('./geminiRequest');
+const {readableText}=require('./artifactText');
 
 function pageGroups(pages, size = 12) {
   const groups=[]; for(let i=0;i<pages.length;i+=size) groups.push(pages.slice(i,i+size)); return groups;
@@ -11,7 +12,7 @@ function normalizeAnalysis(value,pages,mode) {
   const field=mode==='formulas' ? 'formulas' : 'concepts';
   if(!value || !Array.isArray(value[field]) || JSON.stringify(value).length>100000) throw fail(502,'Aria returned an invalid document analysis. Retry this request.');
   const validPages = list => Array.isArray(list) ? [...new Set(list.filter(n=>pages.includes(n)))] : [];
-  return {[field]:value[field].slice(0,100).filter(item=>item && typeof item==='object').map(item=>({...item,page:pages.includes(item.page) ? item.page : null,uncertain:item.uncertain===true || !pages.includes(item.page)})),
+  return {[field]:value[field].slice(0,100).filter(item=>item && typeof item==='object').map(item=>({...item,...(mode==='formulas'?{symbols:readableText(item.symbols),conditions:readableText(item.conditions)}:{}),page:pages.includes(item.page) ? item.page : null,uncertain:item.uncertain===true || !pages.includes(item.page)})),
     coverage:String(value.coverage || 'Page readings have not been independently verified.').slice(0,2000),
     processedPages:validPages(value.processedPages),unreadablePages:validPages(value.unreadablePages)};
 }
@@ -43,6 +44,7 @@ async function analyzeDocument({userId,body,ai,model,kind,cardMode='formula',onP
         payload=normalizeAnalysis(parsed,group,mode);
         await DocumentAnalysis.findOneAndUpdate(query,{$set:{payload,expiresAt:new Date(Date.now()+23*60*60*1000)}},{upsert:true});
       }
+      payload=normalizeAnalysis(payload,group,mode);
       analysis[field].push(...payload[field]); analysis.coverage.push(payload.coverage);
       analysis.processedPages.push(...payload.processedPages); analysis.unreadablePages.push(...payload.unreadablePages);
       source.analyzedPages.push(...group); source.reportedProcessedPages.push(...payload.processedPages); source.reportedUnreadablePages.push(...payload.unreadablePages);

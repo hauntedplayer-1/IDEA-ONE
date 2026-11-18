@@ -14,7 +14,7 @@ let server,MapTool,CardTool,PinTool,hasPendingChanges;
 before(async()=>{
   server=await createServer({server:{middlewareMode:true,hmr:false},plugins:[{name:'interaction-fixtures',enforce:'pre',transform(source,id){
     const path=id.replaceAll('\\','/');
-    if(path.endsWith('/src/lib/api.js'))return `export const artifactApi={remove:(id)=>globalThis.__store.remove(id),update:(id,patch)=>globalThis.__store.update(id,patch),list:async()=>({data:{data:globalThis.__store.items}})};`;
+    if(path.endsWith('/src/lib/api.js'))return `export const artifactApi={create:body=>globalThis.__store.create(body),remove:(id)=>globalThis.__store.remove(id),update:(id,patch)=>globalThis.__store.update(id,patch),list:async()=>({data:{data:globalThis.__store.items}})};`;
     if(path.endsWith('/src/hooks/useApi.js'))return `import {useState,useEffect} from 'react';export function useApi(fn,deps=[],options={}){const store=globalThis.__store;const [data,setData]=useState(structuredClone(store.items));const refetch=async()=>{const items=structuredClone(store.items);setData(items);options.onSuccess?.(items);return items;};useEffect(()=>{Promise.resolve().then(refetch);},deps);store.refresh=refetch;return {data,loading:false,error:null,refetch};}`;
   }}]});
   MapTool=(await server.ssrLoadModule('/src/components/tools/MindMaps.jsx')).default;
@@ -137,4 +137,31 @@ test('touch map dragging saves the release point, supports undo, and cancels cle
   fireEvent.pointerMove(handle,{clientX:100,clientY:100,pointerId:8});
   fireEvent.pointerCancel(handle,{pointerId:8});
   assert.equal(handle.closest('article').style.left,'60px');assert.equal(hasPendingChanges(),false);
+});
+
+test('manual map creation and renaming stay in the workspace and preserve content',async()=>{
+  const store=storeFor({_id:'old',title:'Old map',kind:'mind-map',revision:1,content:{nodes:[{id:'root',text:'Original',parent:null,x:60,y:60}]}});
+  store.create=async body=>{const item={...structuredClone(body),_id:'new-map',revision:1};store.items.push(item);return {data:{data:item}};};
+  render(React.createElement(MapTool));fireEvent.click(screen.getByRole('button',{name:'New map'}));
+  fireEvent.change(screen.getByRole('textbox',{name:'Name your mind map'}),{target:{value:'  Manual QA  '}});
+  fireEvent.click(screen.getByRole('button',{name:'Save name'}));
+  await waitFor(()=>assert.equal(screen.getByRole('combobox',{name:'Choose a mind map'}).value,'new-map'));
+  assert.equal(screen.getByRole('textbox',{name:'Mind map idea'}).value,'Manual QA');
+  fireEvent.click(screen.getByRole('button',{name:'Rename',hidden:true}));
+  fireEvent.change(screen.getByRole('textbox',{name:'Rename mind map'}),{target:{value:'Renamed QA'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save name'}));
+  await waitFor(()=>assert.equal(store.items[1].title,'Renamed QA'));
+  assert.equal(store.items[1].content.nodes[0].text,'Manual QA');
+});
+
+test('failed deck creation retains the entered name and supports retry without a browser prompt',async()=>{
+  const store=storeFor({_id:'old',title:'Old deck',kind:'flashcard-deck',revision:1,content:{cards:[]}});let calls=0;
+  store.create=async body=>{if(++calls===1)throw new Error('Save unavailable');const item={...structuredClone(body),_id:'new-deck',revision:1};store.items.push(item);return {data:{data:item}};};
+  render(React.createElement(CardTool));fireEvent.click(screen.getByRole('button',{name:'New deck'}));
+  fireEvent.change(screen.getByRole('textbox',{name:'Name your flashcard deck'}),{target:{value:'My manual deck'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save name'}));
+  await screen.findByRole('alert');assert.equal(screen.getByRole('textbox',{name:'Name your flashcard deck'}).value,'My manual deck');
+  fireEvent.click(screen.getByRole('button',{name:'Save name'}));
+  await waitFor(()=>assert.equal(screen.getByRole('combobox',{name:'Choose a flashcard deck'}).value,'new-deck'));
+  assert.equal(screen.getByRole('textbox',{name:'Question'}).value,'Question');assert.equal(store.items[1].title,'My manual deck');
 });

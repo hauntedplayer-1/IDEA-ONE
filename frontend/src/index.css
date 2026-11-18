@@ -461,3 +461,7 @@ textarea.field { resize: vertical; }
 .board-column.is-drop-target { outline: 2px dashed var(--accent); outline-offset: 3px; background: color-mix(in srgb,var(--accent) 10%,var(--surface)); }
 
 .draft-recovery { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem 0; }
+.artifact-name-form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; padding: 1rem; }
+.artifact-name-form label { display: grid; flex: 1 1 240px; gap: .4rem; }
+.artifact-name-form input { width: 100%; min-width: 0; background: var(--canvas); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; padding: .6rem; }
+.artifact-name-form .error-text { flex-basis: 100%; }

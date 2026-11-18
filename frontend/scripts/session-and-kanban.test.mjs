@@ -13,16 +13,17 @@ let frame=0;const frames=new Map();
 globalThis.requestAnimationFrame=fn=>{frames.set(++frame,fn);return frame;};
 globalThis.cancelAnimationFrame=id=>frames.delete(id);
 const {render,renderHook,fireEvent,screen,waitFor,act,cleanup}=await import('@testing-library/react');
-let server,useApi,useMutation,useWriter,Kanban;
+let server,useApi,useMutation,useWriter,Kanban,Schedule;
 before(async()=>{
   server=await createServer({server:{middlewareMode:true,hmr:false},plugins:[{name:'session-fixtures',enforce:'pre',transform(source,id){
     const path=id.replaceAll('\\','/');
-    if(path.endsWith('/src/lib/api.js'))return `export const artifactApi={update:(...args)=>globalThis.__client.update(...args)};export const kanbanApi={getBoards:()=>globalThis.__client.getBoards(),getBoard:id=>globalThis.__client.getBoard(id),updateTask:(...args)=>globalThis.__client.updateTask(...args)};`;
+    if(path.endsWith('/src/lib/api.js'))return `export const artifactApi={update:(...args)=>globalThis.__client.update(...args)};export const timeblockApi={getBlocks:(...args)=>globalThis.__client.getBlocks(...args),updateBlock:(...args)=>globalThis.__client.updateBlock(...args)};export const kanbanApi={getBoards:()=>globalThis.__client.getBoards(),getBoard:id=>globalThis.__client.getBoard(id),updateTask:(...args)=>globalThis.__client.updateTask(...args)};`;
     if(path.endsWith('/src/context/ProductivityContext.jsx'))return `export const useProductivity=()=>({refreshTaskCounts:()=>{}});`;
   }}]});
   ({useApi,useMutation}=await server.ssrLoadModule('/src/hooks/useApi.js'));
   useWriter=(await server.ssrLoadModule('/src/hooks/useArtifactWriter.js')).default;
   Kanban=(await server.ssrLoadModule('/src/components/tools/KanbanBoard.jsx')).default;
+  Schedule=(await server.ssrLoadModule('/src/components/tools/TimeBlocker.jsx')).default;
 });
 afterEach(()=>{cleanup();frames.clear();delete globalThis.__client;});
 after(async()=>{await server?.close();dom.window.close();});
@@ -86,4 +87,19 @@ test('touch task drop scrolls near screen edges, saves the destination, and stop
   assert.ok(scrolls.some(amount=>amount>0));assert.ok(frames.size>0);
   fireEvent.pointerUp(handle,{pointerType:'touch',pointerId:9});
   await waitFor(()=>assert.equal(moves.length,1));assert.equal(moves[0].newColumnId,'done');assert.equal(frames.size,0);
+});
+
+test('dashboard schedule edits validate time order and preserve completion and color',async()=>{
+  const block={_id:'block',title:'Existing block',description:'Notes',startTime:'09:00',endTime:'10:00',category:'study',color:'#123456',completed:true};const writes=[];
+  globalThis.__client={getBlocks:async()=>({data:{data:[structuredClone(block)]}}),updateBlock:async(id,patch)=>{writes.push({id,patch});Object.assign(block,patch);return {data:{data:block}};}};
+  render(React.createElement(Schedule));fireEvent.click(await screen.findByRole('button',{name:'Edit Existing block'}));
+  assert.equal(screen.getByLabelText('Schedule date').disabled,true);
+  fireEvent.change(screen.getByLabelText('Block title'),{target:{value:'Corrected block'}});
+  fireEvent.change(screen.getByLabelText('End time'),{target:{value:'08:00'}});
+  assert.equal(screen.getByRole('button',{name:'Save block'}).disabled,true);assert.equal(writes.length,0);
+  fireEvent.change(screen.getByLabelText('End time'),{target:{value:'11:00'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save block'}));
+  await screen.findByRole('button',{name:'Edit Corrected block'});
+  assert.equal(writes.length,1);assert.equal(writes[0].patch.color,'#123456');assert.equal(block.completed,true);assert.equal(block.endTime,'11:00');
+  assert.equal(screen.getByLabelText('Schedule date').disabled,false);
 });

@@ -4,6 +4,7 @@ import { artifactApi } from '../../lib/api';
 import usePendingChanges from '../../hooks/usePendingChanges';
 import DraftRecovery from './DraftRecovery';
 import SourceCoverage from './SourceCoverage';
+import ArtifactNameForm from './ArtifactNameForm';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
 import { layoutTree, isDescendant } from '../../lib/mindmap.mjs';
 
@@ -21,6 +22,7 @@ export default function MindMaps({ artifactId } = {}) {
   const [draft, setDraft] = useState(null);
   const [status, setStatus] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [naming,setNaming]=useState(null);
   const { data: maps, loading, error, refetch } = useApi(() => artifactApi.list('mind-map'), [], {onSuccess:items=>setSelected(previous=>previous || items?.[0]?._id || '')});
   const active = maps?.find(map => map._id === selected) || (draft?.id===selected ? draft.record : null) || (!selected ? maps?.[0] : null);
   const nodes = draft && active && draft.id === active._id ? draft.nodes : active?.content?.nodes || [];
@@ -70,9 +72,7 @@ export default function MindMaps({ artifactId } = {}) {
   };
   const create = async () => {
     if(pending && !window.confirm('Discard unsaved map edits and create a new map?'))return;
-    const title = window.prompt('Name your mind map'); if (!title?.trim()) return;
-    try { const response = await artifactApi.create({ kind: 'mind-map', title: title.trim(), content: freshMap(title.trim()) }); setSelected(response.data.data._id); setNodeId(null); await refetch(); }
-    catch (err) { setSaveError(err.message); }
+    setNaming('create');
   };
   const fit = () => {
     const right = Math.max(500, ...visible.map(node => node.x + 300));
@@ -87,7 +87,12 @@ export default function MindMaps({ artifactId } = {}) {
 
   if (loading && !maps) return <p>Loading maps…</p>;
   return <section className="tool-stack map-workspace">
-    <div className="tool-toolbar artifact-toolbar">
+    {naming && <ArtifactNameForm key={naming} label={naming==='create'?'Name your mind map':'Rename mind map'} initialValue={naming==='rename'?active.title:''} onCancel={()=>setNaming(null)} onSave={async title=>{
+      if(naming==='create') {const response=await artifactApi.create({kind:'mind-map',title,content:freshMap(title)});setDraft(null);setSelected(response.data.data._id);setNodeId(null);}
+      else await writeArtifact(active,{title});
+      await refetch();setNaming(null);setStatus('Saved');
+    }} />}
+    <div className="tool-toolbar artifact-toolbar" inert={Boolean(naming)}>
       <select aria-label="Choose a mind map" value={active?._id || ''} onChange={event => { if(pending && !window.confirm('Discard unsaved map edits and open another map?'))return;setDraft(null);setSelected(event.target.value); setNodeId(null); setStatus(''); }}>
         <option value="">Choose a map</option>{maps?.map(map => <option key={map._id} value={map._id}>{map.title}</option>)}
       </select>
@@ -97,7 +102,7 @@ export default function MindMaps({ artifactId } = {}) {
         <button className="btn btn-ghost" onClick={() => change(layoutTree(nodes))}>Arrange tree</button>
         <button className="btn btn-ghost" onClick={fit}>Fit map</button>
         <details className="artifact-menu"><summary>Map options</summary><div>
-          <button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename map', active.title); if (!title?.trim()) return; try { await writeArtifact(active, { title: title.trim() }); await refetch(); } catch (err) { setSaveError(err.message); } }}>Rename</button>
+          <button className="btn btn-ghost" onClick={() => setNaming('rename')}>Rename</button>
           <button className="btn btn-ghost" onClick={async () => { if (!window.confirm('Delete this map?')) return; try { await artifactApi.remove(active._id); setSelected(''); setNodeId(null); await refetch(); } catch (err) { setSaveError(err.message); } }}>Delete map</button>
         </div></details>
         <label className="canvas-zoom">Zoom <input type="range" min="0.1" max="1.5" step="0.05" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
@@ -112,7 +117,7 @@ export default function MindMaps({ artifactId } = {}) {
       try{writeArtifact.reset(saved);setNodes(saved.content.nodes);histories.current.delete(saved._id);setSaveError('');setStatus('Loaded saved version');}catch(err){setSaveError(err.message);}
     }} />}
     {active && <>
-      <div className="map-selection-panel" aria-label="Selected idea controls">
+      <div className="map-selection-panel" aria-label="Selected idea controls" inert={Boolean(naming)}>
         <button className="btn btn-ghost" onClick={() => add()}>Add child</button>
         {chosen && <>
           {chosen.parent && <button className="btn btn-ghost" onClick={() => add(true)}>Add sibling</button>}
@@ -122,7 +127,7 @@ export default function MindMaps({ artifactId } = {}) {
         </>}
         {!chosen && <span className="metric-detail">Select an idea to edit its branches. Drag the canvas to pan.</span>}
       </div>
-      <div ref={viewport} className="mindmap-canvas" aria-label="Mind map editor" onPointerDown={event => {
+      <div ref={viewport} className="mindmap-canvas" aria-label="Mind map editor" inert={Boolean(naming)} onPointerDown={event => {
         if (event.target !== event.currentTarget && !event.target.hasAttribute('data-map-background')) return;
         event.currentTarget.setPointerCapture(event.pointerId); pointer.current = { type: 'pan', x: event.clientX, y: event.clientY, left: event.currentTarget.scrollLeft, top: event.currentTarget.scrollTop };
       }} onPointerMove={event => {

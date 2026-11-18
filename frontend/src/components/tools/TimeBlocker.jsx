@@ -2,15 +2,21 @@ import { useRef, useState } from 'react';
 import { useApi, useMutation } from '../../hooks/useApi';
 import { timeblockApi } from '../../lib/api';
 import { buildTimeBlockPayload } from '../../lib/payloads';
+import usePendingChanges from '../../hooks/usePendingChanges';
 import Icon from '../layout/Icon';
 import { Spinner, ErrorBanner, EmptyState, Field, Input, Textarea, Select, Btn, Card } from './ui';
 
 const CATEGORIES = ['study', 'break', 'exercise', 'meal', 'social', 'other'];
 
-function AddBlockForm({ date, onAdded, onCancel }) {
-  const [form, setForm] = useState({ title: '', description: '', startTime: '09:00', endTime: '10:00', category: 'study' });
+function BlockForm({ date, block, onAdded, onCancel }) {
+  const initial={title:block?.title || '',description:block?.description || '',startTime:block?.startTime || '09:00',endTime:block?.endTime || '10:00',category:block?.category || 'study'};
+  const [form, setForm] = useState(initial);
+  usePendingChanges(JSON.stringify(form)!==JSON.stringify(initial));
   const { mutate, loading, error } = useMutation(
-    () => timeblockApi.createBlock(buildTimeBlockPayload({ ...form, date, color: '#B98255' })),
+    () => {
+      const payload=buildTimeBlockPayload({...form,date,color:block?.color || '#B98255'});
+      return block ? timeblockApi.updateBlock(block._id,payload) : timeblockApi.createBlock(payload);
+    },
     { onSuccess: onAdded }
   );
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -19,7 +25,7 @@ function AddBlockForm({ date, onAdded, onCancel }) {
   return (
     <Card className="form-panel">
       <form className="tool-form" onSubmit={(event) => { event.preventDefault(); if (!loading && !timeError && form.title.trim()) mutate(); }}>
-        <h2>New time block</h2>
+        <h2>{block?'Edit time block':'New time block'}</h2>
         <div className="form-grid">
           <Field label="Block title"><Input autoFocus required value={form.title} onChange={set('title')} /></Field>
           <Field label="Category">
@@ -41,7 +47,7 @@ function AddBlockForm({ date, onAdded, onCancel }) {
   );
 }
 
-function BlockCard({ block, onDelete, onToggle, busy }) {
+function BlockCard({ block, onDelete, onToggle, onEdit, busy }) {
   return (
     <li className="timeline-entry">
       <span className="timeline-time"><time>{block.startTime}</time> – <time>{block.endTime}</time></span>
@@ -55,6 +61,7 @@ function BlockCard({ block, onDelete, onToggle, busy }) {
           {block.description && <p>{block.description}</p>}
         </div>
         <div className="flex shrink-0 gap-1">
+          <button type="button" className="small-action" disabled={busy} aria-label={`Edit ${block.title}`} onClick={onEdit}>Edit</button>
           <button type="button" className="small-action" disabled={busy} aria-pressed={block.completed}
             aria-label={`Mark ${block.title} ${block.completed ? 'incomplete' : 'complete'}`} onClick={onToggle}><Icon name="check" size={16} /></button>
           <button type="button" className="small-action danger-action" disabled={busy}
@@ -65,11 +72,11 @@ function BlockCard({ block, onDelete, onToggle, busy }) {
   );
 }
 
-function Schedule({ date, onAdd, updateKey }) {
+function Schedule({ date, onAdd, onEdit, editing, updateKey }) {
   const { data: blocks, loading, error, refetch } = useApi(() => timeblockApi.getBlocks(date), [date, updateKey]);
   const toggle = useMutation(timeblockApi.toggleBlock, { onSuccess: refetch });
   const remove = useMutation(timeblockApi.deleteBlock, { onSuccess: refetch });
-  const busy = loading || toggle.loading || remove.loading;
+  const busy = editing || loading || toggle.loading || remove.loading;
 
   if (error) return <ErrorBanner message={error} onRetry={refetch} />;
   if (loading && !blocks) return <Spinner />;
@@ -83,7 +90,7 @@ function Schedule({ date, onAdd, updateKey }) {
       {(toggle.error || remove.error) && <p className="error-text" role="alert">{toggle.error || remove.error}</p>}
       <ol className="timeline-list">
         {blocks.map((block) => <BlockCard key={block._id} block={block} busy={busy}
-          onToggle={() => toggle.mutate(block._id)} onDelete={() => remove.mutate(block._id)} />)}
+          onEdit={()=>onEdit(block)} onToggle={() => toggle.mutate(block._id)} onDelete={() => remove.mutate(block._id)} />)}
       </ol>
     </div>
   );
@@ -91,23 +98,23 @@ function Schedule({ date, onAdd, updateKey }) {
 
 export default function TimeBlocker() {
   const [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
-  const [adding, setAdding] = useState(false);
+  const [editor, setEditor] = useState(null);
   const [updateKey, setUpdateKey] = useState(0);
   const addButton = useRef(null);
-  const open = () => setAdding(true);
-  const close = () => { setAdding(false); addButton.current?.focus(); };
+  const open = () => setEditor({block:null});
+  const close = () => { setEditor(null); addButton.current?.focus(); };
 
   return (
     <div className="tool-stack">
       <Card className="tool-toolbar">
         <Field label="Schedule date">
-          <Input type="date" value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} />
+          <Input type="date" disabled={Boolean(editor)} value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} />
         </Field>
-        <Btn ref={addButton} onClick={open}><Icon name="plus" size={16} /> Add time block</Btn>
+        <Btn ref={addButton} disabled={Boolean(editor)} onClick={open}><Icon name="plus" size={16} /> Add time block</Btn>
       </Card>
-      {adding && <AddBlockForm key={date} date={date} onCancel={close}
+      {editor && <BlockForm key={date+(editor.block?._id || 'new')} date={date} block={editor.block} onCancel={close}
         onAdded={() => { close(); setUpdateKey((version) => version + 1); }} />}
-      <Schedule key={date} date={date} onAdd={open} updateKey={updateKey} />
+      <Schedule key={date} date={date} onAdd={open} onEdit={block=>setEditor({block})} editing={Boolean(editor)} updateKey={updateKey} />
     </div>
   );
 }

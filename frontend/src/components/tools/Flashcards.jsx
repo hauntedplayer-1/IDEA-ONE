@@ -4,6 +4,7 @@ import { artifactApi } from '../../lib/api';
 import usePendingChanges from '../../hooks/usePendingChanges';
 import DraftRecovery from './DraftRecovery';
 import SourceCoverage from './SourceCoverage';
+import ArtifactNameForm from './ArtifactNameForm';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
 import MathFormula from './MathFormula';
 
@@ -16,6 +17,7 @@ export default function Flashcards({ artifactId } = {}) {
   const [draft, setDraft] = useState(null);
   const [status, setStatus] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [naming,setNaming]=useState(null);
   const { data: decks, loading, error, refetch } = useApi(() => artifactApi.list('flashcard-deck'), [], {onSuccess:items=>setSelected(previous=>previous || items?.[0]?._id || '')});
   const deck = decks?.find((item) => item._id === selected) || (draft?.id===selected ? draft.record : null) || (!selected ? decks?.[0] : null);
   const draftCards = draft && deck && draft.id === deck._id ? draft.cards : deck?.content?.cards || [];
@@ -27,14 +29,7 @@ export default function Flashcards({ artifactId } = {}) {
 
   const create = async () => {
     if(pending && !window.confirm('Discard unsaved card edits and create a new deck?'))return;
-    const title = window.prompt('Name your flashcard deck');
-    if (!title?.trim()) return;
-    try {
-      const response = await artifactApi.create({ kind: 'flashcard-deck', title: title.trim(), content: { cards: [{ id: crypto.randomUUID(), front: 'Question', back: 'Answer', formula: '' }] } });
-      setIndex(0); setShowAnswer(false); setEditing(true);
-      setSelected(response.data.data._id);
-      await refetch();
-    } catch (err) { setSaveError(err.message); }
+    setNaming('create');
   };
 
   const update = async (nextCards, retry = false) => {
@@ -51,12 +46,17 @@ export default function Flashcards({ artifactId } = {}) {
 
   if (loading && !decks) return <p>Loading flashcards…</p>;
   return <section className="tool-stack">
-    <div className="tool-toolbar artifact-toolbar">
+    {naming && <ArtifactNameForm key={naming} label={naming==='create'?'Name your flashcard deck':'Rename deck'} initialValue={naming==='rename'?deck.title:''} onCancel={()=>setNaming(null)} onSave={async title=>{
+      if(naming==='create') {const response=await artifactApi.create({kind:'flashcard-deck',title,content:{cards:[{id:crypto.randomUUID(),front:'Question',back:'Answer',formula:''}]}});setDraft(null);setIndex(0);setShowAnswer(false);setEditing(true);setSelected(response.data.data._id);}
+      else await writeArtifact(deck,{title,content:{...deck.content,cards:draftCards}});
+      await refetch();setNaming(null);setStatus('Saved');
+    }} />}
+    <div className="tool-toolbar artifact-toolbar" inert={Boolean(naming)}>
       <select aria-label="Choose a flashcard deck" value={deck?._id || ''} onChange={(event) => { if(pending && !window.confirm('Discard unsaved card edits and open another deck?'))return;setDraft(null);setSelected(event.target.value); setIndex(0); setShowAnswer(false); }}>
         <option value="">Choose a deck</option>{decks?.map((item) => <option key={item._id} value={item._id}>{item.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New deck</button><button className="btn btn-ghost" onClick={() => setEditing(!editing)}>{editing ? 'Study deck' : 'Edit deck'}</button>
-      {deck && <><button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename deck', deck.title); if (title?.trim()) { try { await writeArtifact(deck, { title, content: { ...deck.content, cards: draftCards } }); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Rename</button>
+      {deck && <><button className="btn btn-ghost" onClick={() => setNaming('rename')}>Rename</button>
       <button className="btn btn-ghost" onClick={async () => { if (window.confirm('Delete this deck?')) { try { await artifactApi.remove(deck._id); setSelected(''); setIndex(0); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Delete deck</button></>}
       <span role="status" className="metric-detail">{status}</span>
     {deck && editing && <button className="btn btn-ghost" onClick={() => {
@@ -72,7 +72,7 @@ export default function Flashcards({ artifactId } = {}) {
       try{writeArtifact.reset(saved);setDraftCards(saved.content.cards);setIndex(0);setSaveError('');setStatus('Loaded saved version');}catch(err){setSaveError(err.message);}
     }} />}
     <SourceCoverage content={deck?.content} />
-    {card ? <div className="flashcard-wrap">
+    {card ? <div className="flashcard-wrap" inert={Boolean(naming)}>
       <article className="flashcard" onClick={() => { if (!editing) setShowAnswer((value) => !value); }} role="button" tabIndex={0} onKeyDown={(event) => { if (editing || event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowAnswer((value) => !value); } if (event.key === 'ArrowRight') { setIndex(Math.min(index + 1, draftCards.length - 1)); setShowAnswer(false); } if (event.key === 'ArrowLeft') { setIndex(Math.max(0, index - 1)); setShowAnswer(false); } }}>
         <label>{showAnswer ? 'Answer' : 'Question'}</label>
         {editing ? <div className="card-edit-fields" onClick={event => event.stopPropagation()}>

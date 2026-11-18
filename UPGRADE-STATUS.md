@@ -20,16 +20,11 @@
 
 These checks do not establish live two-account isolation, real provider accuracy, or complete mobile interaction coverage.
 
-## Still incomplete
+## Verification boundaries
 
-- Independently verified text/OCR coverage. Generation now selects up to 60 physical pages, processed automatically in groups of 12; ordinary chat still accepts up to 12. Unreadable-page detection is model-reported rather than independent OCR.
-- Live Gemini acceptance of the typed function-call request router (including questions, negations, and creation requests). The contract and action validation are implemented; natural-language routing no longer relies on browser keyword checks.
-- Broader live acceptance checks for provider/save failure distinctions. Daily request-attempt allowances are now persistent and configurable.
-- Live browser acceptance of Kanban mouse/touch dragging. Drag handles and drop targets are implemented; the destination selector remains available.
-- Full live acceptance checks: two accounts, real PDF formula accuracy, provider failures/limits, sign-out during requests, and mobile interaction workflows.
-- Further minimalist design polish and automated interaction coverage. Pinboard now includes dedicated pan mode as well as scroll navigation.
+The dated acceptance notes below supersede historical pending-check statements in earlier release notes. Unreadable-page detection is model-reported, not independently certified OCR. Generation accepts at most 60 pages in groups of 12; chat accepts up to 12. Formula decks contain at most 24 generated cards. Model readings always require source review.
 
-The original nine-phase plan remains in progress.
+Automated touch/pen events and narrow desktop browser layouts are checked; this is not an exhaustive certification of every physical phone or stylus. The later minimalist visual redesign remains a separate project, as requested.
 
 ## Deployment
 
@@ -112,3 +107,13 @@ An authenticated HTTP route test uses two independently verified fixture identit
 PDF analysis now retains the underlying provider error when all groups fail, and identifies temporary outages in partial-group messages. This distinguishes service failure from unreadable content after bounded retries.
 
 Current release checks: 22 backend tests, 18 frontend checks, render/math regression checks, lint, and production build. Live two-account and scanned/batched PDF acceptance is being recorded separately.
+
+## Scanned-source acceptance and final workflow fixes
+
+Two separate signed-in accounts were inspected in normal and InPrivate Edge windows. The original account's new QA note was present in its own Pinboard and absent from the other account, which retained its own pre-existing note. The original account had an empty mind-map library while the other retained its generated Photosynthesis map. No pre-existing user material was changed in this comparison.
+
+A 13-page fixture exercised two analysis groups: a raster-only scanned quadratic formula on page 1, an intentionally blank page 7, and capacitor energy on page 13. Natural-language generation created two cards, with the quadratic visually rendered using a fraction, square root and plus/minus. Source coverage explicitly listed all 13 submitted/analyzed pages and flagged page 7 as unreadable rather than inventing content. The check exposed structured symbol definitions being coerced to '[object Object]'; source analysis (including older cached analyses) and final card conversion now preserve object/array definitions as bounded readable text.
+
+Dashboard schedule editing was missing from the prior implementation and is now provided through an Edit control using the existing editor. Changes validate time ordering and preserve completion/color. A focused interaction test covers that workflow. Creating/renaming maps and decks now uses in-page name forms with pending-change protection, bounded input, error retention and retry, replacing browser naming prompts.
+
+Release checks for this change: 24 backend tests, 21 frontend tests, lint and production build. The post-fix deployed symbol display and manual editing check are recorded after deployment.
