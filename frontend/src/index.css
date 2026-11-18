@@ -456,3 +456,6 @@ textarea.field { resize: vertical; }
 .document-library span { flex: 1 1 180px; overflow-wrap: anywhere; }
 .attachment-control input:not([type=checkbox]) { padding: .4rem; width: 180px; background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; }
 .attachment-control select { background: var(--surface); color: var(--ink); max-width: 100%; }
+
+.task-drag-handle { cursor: grab; touch-action: none; flex-shrink: 0; min-width: 30px; min-height: 30px; }
+.board-column.is-drop-target { outline: 2px dashed var(--accent); outline-offset: 3px; background: color-mix(in srgb,var(--accent) 10%,var(--surface)); }

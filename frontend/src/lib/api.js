@@ -100,6 +100,18 @@ export const documentApi = {
   open: (id) => aiAxios.get(`/study/documents/${id}/content`, {responseType:'blob'}),
   remove: (id) => api.delete(`/study/documents/${id}`),
 };
+async function waitForGeneration(initial, {onProgress,signal} = {}) {
+  let job=initial;
+  for(let n=0;n<600 && ['queued','running'].includes(job.status);n++) {
+    if(signal?.aborted) throw new DOMException('Request cancelled','AbortError');
+    onProgress?.(job.progress?.message || 'Preparing your study material…');
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    job=(await aiAxios.get(`/study/ai/jobs/${job.id}`,{signal})).data.data;
+  }
+  if(job.status==='failed') throw new Error(job.message || 'Generation failed. Retry from recent generations.');
+  if(job.status!=='succeeded' || !job.artifact) throw new Error('Generation is still running. Follow it from Recent generations.');
+  return {data:{success:true,data:job.artifact}};
+}
 export const aiApi = {
   /** Check if GEMINI_API_KEY is configured server-side */
   status: ()                  => aiAxios.get("/study/ai/status"),
@@ -121,8 +133,16 @@ export const aiApi = {
    */
   quickAction: (action, context, fileData = null) =>
     aiAxios.post("/study/ai/quick", { action, context, ...sourcePayload(fileData) }),
-  generateArtifact: (kind, prompt, fileData, requestId) =>
-    aiAxios.post("/study/ai/generate", { kind, prompt, ...sourcePayload(fileData), requestId }),
+  generateArtifact: async (kind, prompt, fileData, requestId, options = {}) => {
+    if(fileData && !fileData.documentId) return aiAxios.post('/study/ai/generate',{kind,prompt,fileData,requestId},{signal:options.signal});
+    const response=await aiAxios.post('/study/ai/jobs',{kind,prompt,...sourcePayload(fileData),requestId},{signal:options.signal});
+    return waitForGeneration(response.data.data,options);
+  },
+  jobs: () => aiAxios.get('/study/ai/jobs'),
+  followJob: async (id, retry, options = {}) => {
+    const response=retry ? await aiAxios.post(`/study/ai/jobs/${id}/retry`,{}, {signal:options.signal}) : await aiAxios.get(`/study/ai/jobs/${id}`,{signal:options.signal});
+    return waitForGeneration(response.data.data,options);
+  },
 };
 
 export default api;

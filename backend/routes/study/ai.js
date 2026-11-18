@@ -37,6 +37,7 @@ router.post("/chat", devRateLimit, chat);
 // Body: { action, context, fileData? }
 router.post("/quick", devRateLimit, quickAction);
 router.post("/generate", devRateLimit, generateArtifact);
+router.use("/jobs", require("./generationJobs"));
 
 // GET /api/study/ai/status
 // Returns whether the API key is configured (does NOT expose the key)

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
+import SourceCoverage from './SourceCoverage';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
 import { layoutTree, isDescendant } from '../../lib/mindmap.mjs';
 
@@ -85,7 +86,7 @@ export default function MindMaps({ artifactId } = {}) {
         <option value="">Choose a map</option>{maps?.map(map => <option key={map._id} value={map._id}>{map.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New map</button>
-      {active && <>
+    {active && <>
         <button className="btn btn-ghost" onClick={() => undo()}>Undo</button><button className="btn btn-ghost" onClick={() => undo(true)}>Redo</button>
         <button className="btn btn-ghost" onClick={() => change(layoutTree(nodes))}>Arrange tree</button>
         <button className="btn btn-ghost" onClick={fit}>Fit map</button>
@@ -97,6 +98,7 @@ export default function MindMaps({ artifactId } = {}) {
       </>}
       <span role="status" className="metric-detail">{status}</span>
     </div>
+    <SourceCoverage content={active?.content} />
     {(error || saveError) && <div role="alert" className="error-text">{error || saveError}<button className="btn btn-ghost" onClick={() => persist(nodes, true)}>Retry save</button></div>}
     {active && <>
       <div className="map-selection-panel" aria-label="Selected idea controls">

@@ -95,6 +95,8 @@ router.patch("/:boardId/tasks/:taskId", async (req, res, next) => {
     const board = await KanbanBoard.findOne({ _id: req.params.boardId, userId: req.user.uid });
     if (!board) return res.status(404).json({ success: false, message: "Board not found" });
 
+    if (newColumnId !== undefined && !board.columns.some(column=>column.id===newColumnId)) return res.status(400).json({success:false,message:'Choose an existing destination column.'});
+
     // Find and remove task from its current column
     let task;
     let sourceColumnId;
@@ -125,7 +127,7 @@ router.patch("/:boardId/tasks/:taskId", async (req, res, next) => {
     if (newColumnId && newColumnId !== "done") task.completed = false;
 
     const targetCol = board.columns.find(c => c.id === (newColumnId || sourceColumnId));
-    (targetCol || board.columns[0]).tasks.push(task);
+    targetCol.tasks.push(task);
 
     board.markModified("columns");
     await board.save();

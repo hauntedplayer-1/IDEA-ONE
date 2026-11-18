@@ -22,10 +22,10 @@ These checks do not establish live two-account isolation, real provider accuracy
 
 ## Still incomplete
 
-- Independently verified text/OCR coverage and automatic long-document batching. Current uploads have managed IDs and 24-hour app expiry; requests select at most 12 physical pages. Unreadable-page detection is model-reported rather than independent OCR.
+- Independently verified text/OCR coverage. Generation now selects up to 60 physical pages, processed automatically in groups of 12; ordinary chat still accepts up to 12. Unreadable-page detection is model-reported rather than independent OCR.
 - Gemini tool-based request routing; current routing uses explicit buttons and creation phrase detection.
 - Broader live acceptance checks for provider/save failure distinctions. Daily request-attempt allowances are now persistent and configurable.
-- Kanban column drag-and-drop (current task movement uses a destination selector).
+- Live browser acceptance of Kanban mouse/touch dragging. Drag handles and drop targets are implemented; the destination selector remains available.
 - Full live acceptance checks: two accounts, real PDF formula accuracy, provider failures/limits, sign-out during requests, and mobile interaction workflows.
 - Further minimalist design polish and automated interaction coverage. Pinboard currently uses scroll navigation rather than dedicated canvas panning.
 
@@ -43,4 +43,18 @@ Physical page ranges (for example 1-4,7) are validated server-side. At most 12 p
 
 ARIA_DAILY_REQUEST_LIMIT defaults to 20 request attempts per account per UTC day. Formula requests may make multiple provider calls. Saved generation retries reuse their result; a persistent pending lock prevents simultaneous duplicate generation. Missing/expired sources, budget exhaustion, unreadable extraction, and save failures have specific messages.
 
-Six backend fixture checks pass for PDF parsing/subsets, ranges, ownership query filtering, cache reuse, conditional budget increments, saved retries, and pending locks. These use mocked database/provider operations; live MongoDB concurrency and Gemini output accuracy still need acceptance checks.
+The initial six backend fixture checks pass for PDF parsing/subsets, ranges, ownership query filtering, cache reuse, conditional budget increments, saved retries, and pending locks. These use mocked database/provider operations; live MongoDB concurrency and Gemini output accuracy still need acceptance checks.
+
+## Batched generation and Kanban movement
+
+Generation is now a persisted job with progress, a recent-job list, polling, a worker heartbeat, and interrupted-job detection. Refreshing or moving between tools does not require keeping one generation HTTP request open. Queued work is started on submission or when opened from recent jobs. Interrupted work is explicitly retried; it is not silently treated as successful.
+
+PDF generation selects at most 60 pages, grouped by 12. Each successful group analysis is cached under its owner, document, selected pages, and analysis mode. Retrying reuses that analysis. Results explicitly list analyzed, unreadable, failed, and skipped pages. Retry incomplete creates a new result using cached work; existing edited material remains unchanged. Formula consolidation preserves case-sensitive variables and distinct symbol/condition contexts.
+
+The daily allowance counts provider calls (AI steps), including each uncached analysis group, final generation, and any repair call. A 60-page job may use six or more steps. ARIA_DAILY_REQUEST_LIMIT remains configurable with default 20.
+
+Kanban supports native mouse dragging and touch/pen handle movement between columns. Task movement is checked against the active board; the server rejects invalid target columns and preserves priority while updating completion. An Express route test checks those behaviors and ownership filtering.
+
+Backend fixture checks now include batching partial failures/cache reuse, normalized citations, job artifact ownership, and renewed-job lock protection. Live Render/MongoDB job interruption, Gemini accuracy, and browser touch/drag workflows remain acceptance work.
+
+Release checks: 11 backend tests, frontend lint/build, visual-tool render regression checks, and formula rendering checks passed. The Kanban integration fixture uses a local Express server and mocked persistence; it does not replace live database or browser interaction acceptance.
