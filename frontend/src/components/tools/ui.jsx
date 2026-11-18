@@ -1,3 +1,5 @@
+import { Children, cloneElement, isValidElement } from 'react';
+import SmoothSelect from './SmoothSelect';
 import Icon from '../layout/Icon';
 
 export function Spinner() {
@@ -27,7 +29,7 @@ export function EmptyState({ icon, title, subtitle, action }) {
 }
 
 export function Field({ label, children }) {
-  return <label className="field-label"><span>{label}</span>{children}</label>;
+  return <label className="field-label"><span>{label}</span>{Children.map(children,child=>isValidElement(child)&&[Select,Input,Textarea].includes(child.type)?cloneElement(child,{'aria-label':child.props['aria-label']||label}):child)}</label>;
 }
 
 export function Input({ className = '', ...props }) {
@@ -38,8 +40,9 @@ export function Textarea({ className = '', ...props }) {
   return <textarea className={`field ${className}`} {...props} />;
 }
 
-export function Select({ className = '', ...props }) {
-  return <select className={`field ${className}`} {...props} />;
+export function Select({children,value,onChange,className='',...props}) {
+ const options=Children.toArray(children).map(child=>({value:child.props.value,label:child.props.children,disabled:child.props.disabled}));
+ return <SmoothSelect {...props} role="combobox" label={props['aria-label']} className={className} value={value} options={options} onChange={next=>onChange?.({target:{value:String(next)},currentTarget:{value:String(next)}})}/>;
 }
 
 export function Btn({ variant = 'primary', className = '', type = 'button', ...props }) {

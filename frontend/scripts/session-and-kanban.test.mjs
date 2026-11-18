@@ -5,6 +5,7 @@ import {createServer} from 'vite';
 import React from 'react';
 const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'http://localhost'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;
+globalThis.Element=dom.window.Element;globalThis.SVGElement=dom.window.SVGElement;globalThis.getComputedStyle=dom.window.getComputedStyle.bind(dom.window);
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
 globalThis.HTMLElement=window.HTMLElement;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 window.PointerEvent=class extends window.MouseEvent{constructor(type,opts={}){super(type,opts);this.pointerId=opts.pointerId ?? 1;this.pointerType=opts.pointerType || 'touch';}};
@@ -66,7 +67,7 @@ async function openBoard(){
     moves.push({boardId,taskId,...patch});const origin=board.columns.find(column=>column.tasks.some(task=>task._id===taskId));const task=origin.tasks.splice(0,1)[0];task.completed=patch.newColumnId==='done';board.columns.find(column=>column.id===patch.newColumnId).tasks.push(task);return {data:{data:task}};
   }};
   const view=render(React.createElement(Kanban));
-  const select=await screen.findByRole('combobox',{name:'Board'});fireEvent.change(select,{target:{value:'board'}});
+  const select=await screen.findByRole('combobox',{name:'Board'});fireEvent.click(select);fireEvent.click(await screen.findByRole('option',{name:'QA board'}));
   await screen.findByRole('button',{name:'Drag QA task to another column'});
   return {...view,board,moves};
 }

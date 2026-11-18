@@ -1,3 +1,4 @@
+import { Select } from './ui';
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
@@ -157,9 +158,9 @@ export default function Pinboard() {
         noteDrafts.current.set(note._id, next);setDirtyNotes(current=>({...current,[note._id]:note})); setStatus('Unsaved changes'); clearTimeout(timers.current.get(note._id));
         timers.current.set(note._id, setTimeout(() => save(note, next), 700));
       }} onBlur={event => { clearTimeout(timers.current.get(note._id)); save(note, { ...positionPatch(note._id), text: event.target.value }); }} />
-      <select aria-label="Paper color" value={['#171717','#20252b','#151b25'].includes(note.content.color)?note.content.color:'#171717'} onChange={(event) => save(note, { ...positionPatch(note._id), color: event.target.value })}>
+      <Select aria-label="Paper color" value={['#171717','#20252b','#151b25'].includes(note.content.color)?note.content.color:'#171717'} onChange={(event) => save(note, { ...positionPatch(note._id), color: event.target.value })}>
         <option value="#171717">Graphite</option><option value="#20252b">Slate</option><option value="#151b25">Midnight</option>
-      </select>
+      </Select>
 
     </article>)}</div></div>
   </section>;

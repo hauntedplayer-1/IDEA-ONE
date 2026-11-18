@@ -5,6 +5,7 @@ import {createServer} from 'vite';
 import React from 'react';
 const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'http://localhost'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;
+globalThis.Element=dom.window.Element;globalThis.SVGElement=dom.window.SVGElement;globalThis.getComputedStyle=dom.window.getComputedStyle.bind(dom.window);
 globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
 dom.window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};dom.window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
@@ -208,4 +209,13 @@ test('pinboard drift settles and stops when a new interaction begins',async()=>{
  assert.notEqual(container.querySelector('.pinboard-world').style.transform,release);assert.equal(frames.size,0);
  fireEvent.pointerDown(board,{clientX:0,clientY:0,button:0,pointerId:13});fireEvent.pointerMove(board,{clientX:40,clientY:20,pointerId:13});fireEvent.pointerUp(board,{clientX:40,clientY:20,pointerId:13});assert.equal(frames.size,1);fireEvent.wheel(board,{deltaY:10});assert.equal(frames.size,0);
  cleanup();}finally{globalThis.requestAnimationFrame=oldRequest;globalThis.cancelAnimationFrame=oldCancel;}
+});
+test('mind-map canvas pans with drift and wheel input without moving saved nodes',async()=>{
+ const store=storeFor({_id:'map',kind:'mind-map',title:'Map',revision:1,content:{nodes:[{id:'root',text:'Topic',parent:null,x:60,y:60}]}});
+ const frames=new Map();let id=0;const oldRequest=globalThis.requestAnimationFrame,oldCancel=globalThis.cancelAnimationFrame;
+ globalThis.requestAnimationFrame=fn=>{frames.set(++id,fn);return id;};globalThis.cancelAnimationFrame=id=>frames.delete(id);
+ try{const {container}=render(React.createElement(MapTool));const board=screen.getByLabelText('Mind map editor');fireEvent.pointerDown(board,{clientX:0,clientY:0,pointerId:20});fireEvent.pointerMove(board,{clientX:100,clientY:80,pointerId:20});fireEvent.pointerUp(board,{clientX:100,clientY:80,pointerId:20});
+ assert.equal(frames.size,1);const world=container.querySelector('[data-map-background]');const initial=world.style.transform;
+ for(let time=0;time<800&&frames.size;time+=16){const queue=[...frames.values()];frames.clear();await act(async()=>queue.forEach(fn=>fn(time)));}assert.notEqual(world.style.transform,initial);assert.equal(frames.size,0);
+ const before=world.style.transform;fireEvent.wheel(board,{deltaX:60,deltaY:50});assert.notEqual(world.style.transform,before);assert.equal(store.items[0].content.nodes[0].x,60);assert.equal(store.items[0].revision,1);cleanup();}finally{globalThis.requestAnimationFrame=oldRequest;globalThis.cancelAnimationFrame=oldCancel;}
 });

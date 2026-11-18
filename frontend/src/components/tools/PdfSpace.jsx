@@ -1,3 +1,4 @@
+import { Select } from './ui';
 import SmoothTextarea from './SmoothTextarea';
 import Checkbox from './Checkbox';
 import { useEffect, useRef, useState } from 'react';
@@ -209,10 +210,10 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
         {loading && <p className="status-label" role="status">{progress || 'Aria is working on a reply…'}</p>}
       </div>
       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
-        {documentFile?.data && <label className="attachment-control">Generate from <select aria-label="Generation source" value={sourceMode} onChange={event => setSourceMode(event.target.value)}><option value="document">Current document</option><option value="topic">Topic only</option></select></label>}
+        {documentFile?.data && <label className="attachment-control">Generate from <Select aria-label="Generation source" value={sourceMode} onChange={event => setSourceMode(event.target.value)}><option value="document">Current document</option><option value="topic">Topic only</option></Select></label>}
         {documentFile?.data?.mimeType === 'application/pdf' && <label className="attachment-control">PDF pages<input aria-label="PDF pages" placeholder="e.g. 1-36, 42 (max 60)" value={pageRange} onChange={event => setPageRange(event.target.value)} /><span>{documentFile.data.pageCount} total · generation: up to 60 pages; chat: up to 12</span></label>}
         <details className="document-library" onToggle={event=>{if(event.currentTarget.open)refreshJobs();}}><summary>Recent generations</summary>{jobs?.map(job=><div key={job.id}><span>{job.kind==='mind-map'?'Mind map':'Flashcards'} · {job.status}{job.progress?.message ? ' · '+job.progress.message : ''}</span><Btn variant="ghost" disabled={loading} onClick={()=>follow(job)}>{job.status==='failed'?'Retry':job.status==='succeeded'?'Open result':'Follow progress'}</Btn>{job.partial && <Btn variant="ghost" disabled={loading} onClick={()=>follow(job,true)}>Retry incomplete</Btn>}{job.status==='failed' && <p className="error-text">{job.message}</p>}</div>)}</details>
-        <label className="attachment-control">Flashcard style<select aria-label="Flashcard style" value={cardMode} onChange={event=>setCardMode(event.target.value)}><option value="formula">Formula cards</option><option value="concept">Concept cards</option></select></label>
+        <label className="attachment-control">Flashcard style<Select aria-label="Flashcard style" value={cardMode} onChange={event=>setCardMode(event.target.value)}><option value="formula">Formula cards</option><option value="concept">Concept cards</option></Select></label>
         <div className="chat-shortcuts" aria-label="Study shortcuts">
           {QUICK_ACTIONS.map((action) => (
             <Btn key={action.id} variant="ghost" disabled={loading || !apiReady} onClick={() => send(action)}>{action.label}</Btn>
