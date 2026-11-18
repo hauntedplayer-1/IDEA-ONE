@@ -413,3 +413,40 @@ textarea.field { resize: vertical; }
 
 /* Keep board coordinates inside their own scrollable viewport. */
 .mindmap-canvas, .pinboard-surface { height: 70vh; min-height: 360px; max-width: 100%; min-width: 0; overflow: auto; }
+
+/* Visual study tools use the current theme surface, never light paper with dark-mode text. */
+.mindmap-canvas, .flashcard { background: var(--surface); color: var(--ink); }
+.mindmap-canvas { background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 24px 24px; touch-action: none; }
+.mindmap-edges { pointer-events: none; width: auto; height: auto; }
+.mindmap-edges path { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .7; }
+.mindmap-node { display: flex; flex-direction: column; align-items: stretch; width: 260px; height: 124px; padding: 10px; background: var(--surface); color: var(--ink); border-color: var(--field-line); box-shadow: var(--shadow); }
+.mindmap-node.is-selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mindmap-node textarea { width: 100%; flex: 1; resize: none; min-height: 0; background: transparent; color: var(--ink); font: 500 .95rem/1.4 var(--sans-font); }
+.node-drag { display: flex; gap: .5rem; align-items: center; text-align: left; color: var(--muted); font-size: .7rem; cursor: grab; padding-bottom: 5px; }
+.node-drag:active { cursor: grabbing; }
+.artifact-toolbar, .map-selection-panel { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.artifact-toolbar select, .map-selection-panel select { background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; padding: .5rem; max-width: 100%; }
+.map-selection-panel { padding: .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.map-selection-panel .btn, .artifact-toolbar .btn { padding: .5rem .75rem; font-size: .85rem; }
+.map-selection-panel label { display: flex; align-items: center; gap: .5rem; font-size: .8rem; }
+.map-selection-panel .map-notes { flex: 1 1 260px; }
+.map-notes textarea { min-height: 42px; width: 100%; background: var(--canvas); color: var(--ink); padding: .4rem; border: 1px solid var(--line); border-radius: 8px; }
+.artifact-menu { position: relative; }
+.artifact-menu > div { position: absolute; z-index: 3; padding: .5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 140px; }
+.artifact-menu summary { cursor: pointer; font-size: .85rem; }
+.canvas-zoom { display: flex; align-items: center; gap: .5rem; margin-left: auto; font-size: .8rem; }
+.canvas-zoom input { width: 110px; }
+.flashcard { overflow-wrap: anywhere; }
+.card-edit-fields { display: grid; gap: .75rem; }
+.card-edit-fields label { display: grid; gap: .3rem; font-size: .85rem; }
+.card-edit-fields textarea, .card-edit-fields input { background: var(--canvas); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; padding: .6rem; }
+.card-review-flag { color: var(--danger-ink); font-size: .85rem; }
+@media (max-width: 700px) { .canvas-zoom { margin-left: 0; } .map-selection-panel .map-notes { flex-basis: 100%; } }
+
+.pinboard > header { flex-wrap: wrap; }
+.note-composer { display: flex; flex-wrap: wrap; align-items: end; padding: 1rem; gap: .6rem; }
+.note-composer label { display: grid; flex: 1 1 300px; gap: .4rem; }
+.note-composer textarea { background: var(--canvas); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; padding: .6rem; min-height: 90px; }
+.pinboard-surface article textarea { color: #27211b; background: transparent; width: 100%; resize: none; }
+.pinboard-surface article select { background: #fff7de; color: #27211b; border-radius: 4px; font-size: .75rem; max-width: 100%; }
+.note-size { color: #27211b; font-size: .7rem; grid-column: 1 / -1; }

@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
+import MathFormula from './MathFormula';
 
-export default function Flashcards() {
+export default function Flashcards({ artifactId } = {}) {
   const writeArtifact = useArtifactWriter();
   const [editing, setEditing] = useState(false);
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(artifactId || '');
   const [index, setIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [draft, setDraft] = useState(null);
+  const [status, setStatus] = useState('');
   const [saveError, setSaveError] = useState('');
   const { data: decks, loading, error, refetch } = useApi(() => artifactApi.list('flashcard-deck'));
   const deck = decks?.find((item) => item._id === selected) || decks?.[0];
@@ -31,28 +31,29 @@ export default function Flashcards() {
     } catch (err) { setSaveError(err.message); }
   };
 
-  const update = async (nextCards) => {
+  const update = async (nextCards, retry = false) => {
     if (!deck) return;
-    setSaveError('');
+    setSaveError(''); setStatus('Saving…');
     try {
-      await writeArtifact(deck, { content: { ...deck.content, cards: nextCards } });
-      await refetch();
-    } catch (err) { setSaveError(err.message); }
+      await writeArtifact(deck, { content: { ...deck.content, cards: nextCards } }, { retry });
+      await refetch(); setStatus('Saved');
+    } catch (err) { setSaveError(err.message); setStatus('Not saved'); }
   };
 
   const editField = (field, value) => setDraftCards((current) => current.map((item, cardIndex) => cardIndex === index ? { ...item, [field]: value } : item));
-  const saveCard = () => update(draftCards);
+  const saveCard = () => update(draftCards, true);
 
   if (loading && !decks) return <p>Loading flashcards…</p>;
   return <section className="tool-stack">
-    <div className="tool-toolbar">
+    <div className="tool-toolbar artifact-toolbar">
       <select aria-label="Choose a flashcard deck" value={deck?._id || ''} onChange={(event) => { setSelected(event.target.value); setIndex(0); setShowAnswer(false); }}>
         <option value="">Choose a deck</option>{decks?.map((item) => <option key={item._id} value={item._id}>{item.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New deck</button><button className="btn btn-ghost" onClick={() => setEditing(!editing)}>{editing ? 'Study deck' : 'Edit deck'}</button>
-      {deck && <><button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename deck', deck.title); if (title?.trim()) { try { await writeArtifact(deck, { title, content: { cards: draftCards } }); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Rename</button>
+      {deck && <><button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename deck', deck.title); if (title?.trim()) { try { await writeArtifact(deck, { title, content: { ...deck.content, cards: draftCards } }); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Rename</button>
       <button className="btn btn-ghost" onClick={async () => { if (window.confirm('Delete this deck?')) { try { await artifactApi.remove(deck._id); setSelected(''); setIndex(0); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Delete deck</button></>}
-      {deck && editing && <button className="btn btn-ghost" onClick={() => {
+      <span role="status" className="metric-detail">{status}</span>
+    {deck && editing && <button className="btn btn-ghost" onClick={() => {
         const cards = [...draftCards, { id: crypto.randomUUID(), front: '', back: '', formula: '' }];
         setDraftCards(cards); setIndex(cards.length - 1); setShowAnswer(false); update(cards);
       }}>Add card</button>}
@@ -61,17 +62,29 @@ export default function Flashcards() {
     {deck && editing && <button className="btn btn-ghost" onClick={saveCard}>Save deck</button>}
     {deck?.content?.sourceCoverage && <p className="metric-detail">Source coverage: {deck.content.sourceCoverage}</p>}
     {card ? <div className="flashcard-wrap">
-      <article className="flashcard" onClick={() => setShowAnswer((value) => !value)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowAnswer((value) => !value); } if (event.key === 'ArrowRight') { setIndex(Math.min(index + 1, draftCards.length - 1)); setShowAnswer(false); } if (event.key === 'ArrowLeft') { setIndex(Math.max(0, index - 1)); setShowAnswer(false); } }}>
+      <article className="flashcard" onClick={() => { if (!editing) setShowAnswer((value) => !value); }} role="button" tabIndex={0} onKeyDown={(event) => { if (editing || event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowAnswer((value) => !value); } if (event.key === 'ArrowRight') { setIndex(Math.min(index + 1, draftCards.length - 1)); setShowAnswer(false); } if (event.key === 'ArrowLeft') { setIndex(Math.max(0, index - 1)); setShowAnswer(false); } }}>
         <label>{showAnswer ? 'Answer' : 'Question'}</label>
-        {editing ? <textarea aria-label={showAnswer ? 'Edit answer' : 'Edit question'} value={showAnswer ? card.back : card.front} onClick={(event) => event.stopPropagation()}
-          onChange={(event) => editField(showAnswer ? 'back' : 'front', event.target.value)} onBlur={saveCard} /> : <p>{showAnswer ? card.back : card.front}</p>}
-        {showAnswer && editing && <textarea className="formula-card" aria-label="Formula or equation" placeholder="Formula or equation (optional)" value={card.formula || ''}
-          onClick={(event) => event.stopPropagation()} onChange={(event) => editField('formula', event.target.value)} onBlur={saveCard} />}
-        {showAnswer && !editing && card.formula && <div className="formula-card" dangerouslySetInnerHTML={{ __html: katex.renderToString(card.formula.replace(/^\$+|\$+$/g, ''), { throwOnError: false, trust: false, maxExpand: 100, displayMode: true }) }} />}
+        {editing ? <div className="card-edit-fields" onClick={event => event.stopPropagation()}>
+          {[
+            ['front', 'Question'], ['back', 'Answer'], ['formula', 'Formula (LaTeX)'], ['symbols', 'Symbols and units'], ['conditions', 'Conditions of use'],
+          ].map(([field, label]) => <label key={field}>{label}<textarea aria-label={label} value={card[field] || ''} onChange={event => editField(field, event.target.value)} onBlur={saveCard} /></label>)}
+          <label>Source page<input type="number" min="1" value={card.page || ''} onChange={event => editField('page', event.target.value ? Number(event.target.value) : null)} onBlur={saveCard} /></label>
+          <label><input type="checkbox" checked={Boolean(card.uncertain)} onChange={event => { const cards = draftCards.map((item, i) => i === index ? { ...item, uncertain: event.target.checked } : item); setDraftCards(cards); update(cards); }} /> Needs source review</label>
+          <MathFormula value={card.formula} />
+        </div> : <>
+          <p>{showAnswer ? card.back : card.front}</p>
+          {showAnswer && <><MathFormula value={card.formula} />{card.symbols && <p><strong>Symbols:</strong> {card.symbols}</p>}{card.conditions && <p><strong>Conditions:</strong> {card.conditions}</p>}</>}
+          {card.uncertain && <p className="card-review-flag">Check this card against the source before studying.</p>}
+        </>}
         {showAnswer && card.page && <small>Source page {card.page} · Check against your PDF</small>}
-        <small>Click to flip</small>
+        {!editing && <small>Click to flip · Arrow keys move between cards</small>}
       </article>
       <div className="flashcard-controls"><button className="btn btn-ghost" disabled={index === 0} onClick={() => { setIndex(index - 1); setShowAnswer(false); }}>Previous</button>
+        {editing && <><button className="btn btn-ghost" disabled={index === 0} onClick={() => {
+          const cards = [...draftCards]; [cards[index - 1], cards[index]] = [cards[index], cards[index - 1]]; setDraftCards(cards); setIndex(index - 1); update(cards);
+        }}>Move earlier</button><button className="btn btn-ghost" disabled={index >= draftCards.length - 1} onClick={() => {
+          const cards = [...draftCards]; [cards[index], cards[index + 1]] = [cards[index + 1], cards[index]]; setDraftCards(cards); setIndex(index + 1); update(cards);
+        }}>Move later</button></>}
         <span>{index + 1} / {draftCards.length}</span>{editing && <button className="btn btn-ghost" onClick={() => { const cards = draftCards.filter((_, i) => i !== index); setDraftCards(cards); setIndex(Math.max(0, index - 1)); update(cards); }}>Delete card</button>}
         <button className="btn btn-ghost" disabled={index >= draftCards.length - 1} onClick={() => { setIndex(index + 1); setShowAnswer(false); }}>Next</button></div>
     </div> : <p>Create a deck, or ask Aria to make flashcards from a PDF.</p>}

@@ -8,6 +8,7 @@ import { useFocusTimer } from '../metrics/useFocusTimer';
 import { useAuth } from '../../context/AuthContext';
 
 export default function AppLayout() {
+  const [artifactId, setArtifactId] = useState(null);
   const [activeId, setActiveId] = useState(DEFAULT_NAV_ID);
   const [date, setDate] = useState(() => new Date());
   const mobileMenu = useRef(null);
@@ -40,7 +41,8 @@ export default function AppLayout() {
     };
   }, []);
 
-  const navigate = (id) => {
+  const navigate = (id, savedId = null) => {
+    setArtifactId(typeof savedId === 'string' ? savedId : null);
     mobileMenu.current?.close();
     profile.current?.close();
     if (id === activeId) return;
@@ -83,7 +85,7 @@ export default function AppLayout() {
           </div>
         </header>
         <main id="workspace" ref={main} tabIndex={-1} className="workspace">
-          <ContentPanel key={activeId} activeItem={activeItem} date={date} onNavigate={navigate} timer={timer} />
+          <ContentPanel artifactId={artifactId} activeItem={activeItem} date={date} onNavigate={navigate} timer={timer} />
         </main>
       </div>
       <dialog ref={profile} className="profile-dialog paper-card" aria-labelledby="profile-title"

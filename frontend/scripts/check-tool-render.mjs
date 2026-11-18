@@ -9,14 +9,19 @@ const server = await createServer({ server: { middlewareMode: true }, plugins: [
   },
 }] });
 try {
-  for (const name of ['MindMaps', 'Flashcards']) {
+  for (const name of ['MindMaps', 'Flashcards', 'Pinboard']) {
     const { default: Tool } = await server.ssrLoadModule('/src/components/tools/' + name + '.jsx');
-    for (const data of [null, [], [{ _id: 'saved', title: 'Saved material', revision: 1, content: name === 'MindMaps' ? { nodes: [{ id: 'root', text: 'Topic', parent: null, x: 100, y: 100 }] } : { cards: [{ id: 'card', front: 'Question', back: 'Answer', formula: '' }] } }]]) {
+    for (const data of [null, [], [{ _id: 'saved', title: 'Saved material', revision: 1, content: name === 'Pinboard' ? {text: 'Note', x: 40, y: 40, color: '#f6d66b'} : name === 'MindMaps' ? { nodes: [{ id: 'root', text: 'Topic', parent: null, x: 100, y: 100 }] } : { cards: [{ id: 'card', front: 'Question', back: 'Answer', formula: '' }] } }]]) {
       globalThis.__toolFixture = { data, loading: data === null, error: null, refetch() {} };
       const html = renderToString(React.createElement(Tool));
       assert.ok(html.length > 0);
-      if (Array.isArray(data) && !data.length) assert.match(html, /Create a map|Create a deck/);
+      if (name !== 'Pinboard' && Array.isArray(data) && !data.length) assert.match(html, /Create a map|Create a deck/);
     }
     console.log(name + ': loading, empty library, saved material passed');
   }
+  const { default: Formula } = await server.ssrLoadModule('/src/components/tools/MathFormula.jsx');
+  assert.match(renderToString(React.createElement(Formula, { value: String.raw`E=mc^2` })), /katex/);
+  assert.match(renderToString(React.createElement(Formula, { value: String.raw`\notARealCommand{x}` })), /Formula shown as text/);
+  assert.doesNotMatch(renderToString(React.createElement(Formula, { value: '<script>alert(1)</script>' })), /<script>/);
+  console.log('Formula rendering: valid, invalid, and escaped content passed');
 } finally { delete globalThis.__toolFixture; await server.close(); }

@@ -99,7 +99,7 @@ function ChatMessage({ message, onOpen }) {
         {message.role === 'user' ? <p className="whitespace-pre-wrap">{message.text}</p> : <ReactMarkdown>{message.text}</ReactMarkdown>}
       </div>
       {message.hasFile && <p className="metric-detail mt-2">Document attached</p>}
-      {message.artifact && <button type="button" className="btn btn-ghost mt-2" onClick={() => onOpen(message.artifact.kind)}>{message.artifact.label}</button>}
+      {message.artifact && <button type="button" className="btn btn-ghost mt-2" onClick={() => onOpen(message.artifact.kind, message.artifact.id)}>{message.artifact.label}</button>}
     </div>
   );
 }
@@ -112,19 +112,26 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
   const log = useRef(null);
   const messageId = useRef(0);
   const requestPending = useRef(false);
+  const retryRequest = useRef(null);
+  const [sourceMode, setSourceMode] = useState('document');
+  const [canRetry, setCanRetry] = useState(false);
 
   useEffect(() => {
     if (messages.length && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, loading]);
 
-  const send = async (action) => {
-    const text = action ? action.label : input.trim();
+  const send = async (action, retry = null) => {
+    const text = retry?.text || (action ? action.label : input.trim());
     if (!text || !apiReady || requestPending.current) return;
     requestPending.current = true;
-    const fileData = attachedId === documentFile?.id ? documentFile?.data : null;
-    const history = messages.map(({ role, text }) => ({ role, text }));
+    const fileData = retry ? retry.fileData : attachedId === documentFile?.id ? documentFile?.data : null;
+    const generationFile = retry ? retry.generationFile : sourceMode === 'document' ? documentFile?.data : null;
+    const requestId = retry?.requestId || crypto.randomUUID();
+    const history = retry?.history || messages.map(({ role, text }) => ({ role, text }));
+    retryRequest.current = { action, text, fileData, generationFile, history, requestId };
+    setCanRetry(false);
     const user = { id: ++messageId.current, role: 'user', text, hasFile: Boolean(fileData) };
-    setMessages((current) => [...current, user]);
+    if (!retry) setMessages((current) => [...current, user]);
     setError('');
     if (!action) setInput('');
     setLoading(true);
@@ -136,15 +143,15 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
       const generationKind = action?.id === 'flashcards' || (!action && wantsCreation && /flash ?cards?|make cards/i.test(text)) ? 'flashcard-deck'
         : action?.id === 'mind-map' || (!action && wantsCreation && /mind\s?map/i.test(text)) ? 'mind-map' : null;
       const response = generationKind
-        ? await aiApi.generateArtifact(generationKind, text + '\nContext: ' + context, documentFile?.data || fileData, crypto.randomUUID())
+        ? await aiApi.generateArtifact(generationKind, text + '\nSource: ' + (generationFile ? 'attached document' : 'topic only') + '\nContext: ' + context, generationFile, requestId)
         : action ? await aiApi.quickAction(action.id, context, fileData)
           : await aiApi.chat(text, history, fileData);
       const reply = generationKind
-        ? { id: ++messageId.current, role: 'model', text: 'Created “' + response.data.data.title + '”.', artifact: { kind: generationKind, label: generationKind === 'mind-map' ? 'Open mind map' : 'Open flashcards' } }
+        ? { id: ++messageId.current, role: 'model', text: 'Created “' + response.data.data.title + '”.', artifact: { kind: generationKind, id: response.data.data._id, label: generationKind === 'mind-map' ? 'Open mind map' : 'Open flashcards' } }
         : { id: ++messageId.current, role: 'model', text: response.data.reply };
       setMessages((current) => [...current, reply]);
     } catch (err) {
-      setError(err.message);
+      setError(err.message); setCanRetry(true);
     } finally {
       requestPending.current = false;
       setLoading(false);
@@ -167,10 +174,11 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
               'Aria needs a Gemini API key on the server. You can still open and read files here.'}</p>
           </div>
         )}
-        {messages.map((message) => <ChatMessage key={message.id} message={message} onOpen={(kind) => onNavigate(kind === 'mind-map' ? 'mind-maps' : 'flashcards')} />)}
+        {messages.map((message) => <ChatMessage key={message.id} message={message} onOpen={(kind, id) => onNavigate(kind === 'mind-map' ? 'mind-maps' : 'flashcards', id)} />)}
         {loading && <p className="status-label" role="status">Aria is working on a reply…</p>}
       </div>
       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
+        {documentFile?.data && <label className="attachment-control">Generate from <select aria-label="Generation source" value={sourceMode} onChange={event => setSourceMode(event.target.value)}><option value="document">Current document</option><option value="topic">Topic only</option></select></label>}
         <div className="chat-shortcuts" aria-label="Study shortcuts">
           {QUICK_ACTIONS.map((action) => (
             <Btn key={action.id} variant="ghost" disabled={loading || !apiReady} onClick={() => send(action)}>{action.label}</Btn>
@@ -193,6 +201,7 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
             }} disabled={!apiReady || loading} />
         </Field>
         {error && <p className="error-text" role="alert">{error}</p>}
+        {canRetry && <Btn variant="ghost" disabled={loading} onClick={() => { const retry = retryRequest.current; if (retry) send(retry.action, retry); }}>Retry request</Btn>}
         <Btn type="submit" className="chat-send" disabled={!apiReady || loading || !input.trim()}>
           Send message <Icon name="arrow" size={16} />
         </Btn>

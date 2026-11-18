@@ -32,7 +32,9 @@ api.interceptors.response.use(
       (data?.errors ? Object.values(data.errors).join("; ") : null) ||
       error.message ||
       "An unexpected error occurred";
-    return Promise.reject(new Error(message));
+    const failure = new Error(message);
+    failure.status = error.response?.status;
+    return Promise.reject(failure);
   }
 );
 

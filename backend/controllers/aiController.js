@@ -229,7 +229,7 @@ async function generateArtifact(req, res) {
   if (!ai) return res.status(503).json({ success: false, message: "Aria is waiting for a Gemini API key." });
   const instructions = kind === "mind-map"
     ? "Return JSON with title and nodes [{id,text,parent}]. Include one root and up to 18 concise connected ideas."
-    : "Return JSON with title and cards [{front,back,formula,page}]. Create up to 24 study cards. For documents, prioritize formulas, explain symbols and conditions, preserve equations, and include PDF page numbers.";
+    : "Return JSON with title and cards [{front,back,formula,page,symbols,conditions,uncertain}]. Create up to 24 study cards. For documents, prioritize formulas, explain symbols and conditions, preserve equations, and include PDF page numbers.";
   const parts = [];
   if (fileData?.data && fileData?.mimeType) parts.push({ inlineData: { mimeType: fileData.mimeType, data: fileData.data } });
   parts.push({ text: instructions + "\nRequest: " + prompt.trim() });
@@ -273,6 +273,7 @@ async function generateArtifact(req, res) {
       content = { cards: parsed.cards.slice(0, 24).map((card, index) => ({
         id: "card-" + index, front: String(card.front || "").slice(0, 600),
         back: String(card.back || "").slice(0, 1200), formula: String(card.formula || "").slice(0, 600),
+        uncertain: card.uncertain === true, symbols: String(card.symbols || "").slice(0, 1200), conditions: String(card.conditions || "").slice(0, 1200),
         page: Number.isInteger(card.page) ? card.page : null,
       })) };
     }
@@ -284,6 +285,11 @@ async function generateArtifact(req, res) {
         if (!seen.has(node.parent)) node.parent = root.id;
         seen.add(node.id);
       }
+    }
+    content.schemaVersion = 1;
+    if (kind === "mind-map") {
+      const { layoutTree } = await import("../lib/mindmap.mjs");
+      content.nodes = layoutTree(content.nodes);
     }
     if (extractedFormulas) content.sourceCoverage = String(extractedFormulas.coverage || "Coverage not verified. Check against the source PDF.").slice(0, 2000);
     const artifact = await StudyArtifact.create({ userId: req.user.uid, kind, title, content, requestId: requestId || undefined });

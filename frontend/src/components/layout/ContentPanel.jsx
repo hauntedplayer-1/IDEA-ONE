@@ -91,7 +91,7 @@ function DashboardView({ date, onNavigate, timer }) {
   );
 }
 
-export default function ContentPanel({ activeItem, date, onNavigate, timer }) {
+export default function ContentPanel({ activeItem, date, onNavigate, timer, artifactId }) {
 
   const Tool = TOOLS[activeItem.id];
 
@@ -104,7 +104,7 @@ export default function ContentPanel({ activeItem, date, onNavigate, timer }) {
         <h1>{activeItem.label}</h1>
         <p>{activeItem.description}</p>
       </header>
-      {Tool && <ToolErrorBoundary key={activeItem.id}><Suspense fallback={<Spinner />}><Tool onNavigate={onNavigate} /></Suspense></ToolErrorBoundary>}
+      {Tool && <ToolErrorBoundary key={activeItem.id}><Suspense fallback={<Spinner />}><Tool key={`${activeItem.id}:${artifactId || ''}`} artifactId={artifactId} onNavigate={onNavigate} /></Suspense></ToolErrorBoundary>}
     </div>}
     </>
   );

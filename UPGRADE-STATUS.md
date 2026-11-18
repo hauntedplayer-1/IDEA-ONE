@@ -1,38 +1,36 @@
-# Workspace upgrade status
+# IDEA-ONE upgrade status
 
 ## Implemented
 
-- Seven workspace destinations; timelines are on Dashboard.
-- Removed active Eisenhower and Spaced Repetition features. No legacy task migration was requested.
+- Seven navigation destinations. Timelines are embedded in Dashboard; active Eisenhower and Spaced Repetition features are removed. The user declined migration of old Eisenhower tasks.
 - Kanban priority selection and filtering.
-- Personal dark pinboard with free positioning, overlapping notes, touch/pointer dragging, keyboard movement, colors, zoom, and persistence.
-- Multiple saved mind maps with text editing, child branches, dragging, parent changes, branch deletion, rename/delete, zoom, arrangement, and undo/redo.
-- Multiple flashcard decks with editing/studying, landscape cards, formulas rendered with KaTeX, previous/next and keyboard controls, card/deck deletion, and rename.
-- Aria structured map/deck generation saves records before displaying result links. Explicit buttons and creation phrases route to generation.
-- Loaded PDF stays available for follow-up generation and remains mounted when opening results.
-- Server-derived account ownership, optimistic revision checking, bounded content validation, and generation request IDs.
+- Personal Pinboard: in-page note editor, click-to-place or pin-in-view, free overlapping positions, pointer/touch dragging, keyboard movement, paper colors, small/large sizes, saved stacking order, zoom, fit-to-notes, delayed text saving, save status, and retry.
+- Mind Maps: saved libraries, create/rename/delete, child and sibling creation, supporting notes, direct text editing, drag handles and keyboard movement, canvas panning, zoom/fit, branch reconnection with cycle prevention, collapse/expand, subtree deletion, per-map undo/redo, and a tree-layout action. New AI maps use the same tree layout. Existing maps retain positions until Arrange tree is selected.
+- Flashcards: saved deck library, edit/study modes, add/edit/delete/reorder cards, landscape review cards, keyboard review, source page, symbols/units, conditions, review flags, and a shared safe KaTeX component with plain-text fallback.
+- Aria: structured saved map/deck generation, document formula extraction before card generation, reported source coverage, one JSON repair attempt, explicit source selection, and retries retaining the generation request ID. Saved result links select the exact item. The PDF session remains mounted across navigation.
+- Server-derived account ownership, optimistic revisions, serialized local saves, content/tree validation, generation request IDs, and tool render error boundaries.
+
+## Checks run
+
+- Frontend lint and production build.
+- Render regression checks for loading, empty libraries, and saved content in all three visual tools.
+- Formula checks for valid notation, invalid notation fallback, and escaped content.
+- Shared tree-layout checks for ancestry, parent centering, unique positions, preservation of content, and immutability.
+- Backend syntax check. Earlier focused validation checks cover duplicate map IDs, cycles, malformed cards, and invalid coordinates.
+
+These checks do not establish live two-account isolation, real provider accuracy, or complete mobile interaction coverage.
+
+## Still incomplete
+
+- Server-managed documents/provider file IDs, selected-page requests, document expiration, unreadable/scanned-page detection, bounded long-document processing, and independently verified page coverage.
+- Gemini tool-based request routing; current routing uses explicit buttons and creation phrase detection.
+- Configurable persistent per-account generation allowances and complete provider/save failure distinctions.
+- Kanban column drag-and-drop (current task movement uses a destination selector).
+- Full live acceptance checks: two accounts, real PDF formula accuracy, provider failures/limits, sign-out during requests, and mobile interaction workflows.
+- Further minimalist design polish and automated interaction coverage. Pinboard currently uses scroll navigation rather than dedicated canvas panning.
+
+The original nine-phase plan remains in progress.
 
 ## Deployment
 
-Frontend: existing Vercel build settings and VITE_API_URL / Supabase variables.
-Backend: existing Render service with MONGO_URI, Supabase authentication configuration, and GEMINI_API_KEY. New artifact collections and indexes are created by Mongoose. No database migration or deletion is run.
-
-## Verification
-
-Frontend lint and production build; backend syntax checks; focused validation checks for valid trees, duplicate IDs, cycles, invalid coordinates, and malformed cards.
-
-## Remaining acceptance work
-
-The full original nine-phase plan is not yet complete. Live two-account persistence and real Gemini generation require acceptance checks against the deployed service. Generated formula/page accuracy has not been verified against a known PDF.
-
-Advanced canvas behavior (dedicated panning and sibling shortcuts), persistent document storage/page extraction, configurable per-account generation allowances remain follow-up work. The current request router uses explicit buttons and creation phrase detection rather than Gemini tool calling. PDFs are sent inline to Gemini; no claim of exhaustive document coverage is made.
-
-Keep source content independent of visual styling for the later minimalist redesign.
-
-## Subsequent review fixes
-
-Serialized local artifact saves to prevent same-revision write races; note partial updates retain current text. Card deletion is restricted to edit mode, new decks reset review state, and an explicit save control is available. PDF formula generation now extracts source equations before building cards, shows model-reported source coverage, and retries malformed generation JSON once. Live source accuracy remains unverified. Luna changes were not present on origin/main at review time; their branch or folder is still needed for attribution and review.
-
-## Blank-screen fix
-
-Both Mind Maps and Flashcards incorrectly compared an absent draft ID with an absent record ID, then dereferenced the null draft. Guarded both objects explicitly and added tool error boundaries so a future render error preserves workspace navigation. Regression render checks cover loading, empty libraries, and saved material for both tools. Added branch collapse/expand, cycle-safe parent selection, fit-to-map and fit-to-notes, and bounded scrollable board viewports. Lint, production build, and regression render checks pass.
+Use the existing Vercel frontend and Render backend settings, including VITE_API_URL, Supabase variables, MONGO_URI, and GEMINI_API_KEY. Layout helpers are included inside each deployment root; a parity check keeps their results identical. No database deletion or migration is run. New artifact collections/indexes are managed by Mongoose.

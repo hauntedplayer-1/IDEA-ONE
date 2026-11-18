@@ -2,112 +2,144 @@ import { useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
+import { layoutTree, isDescendant } from '../../lib/mindmap.mjs';
 
-const freshMap = (title) => ({ nodes: [{ id: crypto.randomUUID(), text: title, parent: null, x: 370, y: 90 }] });
+const freshMap = (title) => ({ schemaVersion: 1, nodes: [{ id: crypto.randomUUID(), text: title, notes: '', parent: null, x: 60, y: 60 }] });
 
-export default function MindMaps() {
+export default function MindMaps({ artifactId } = {}) {
   const writeArtifact = useArtifactWriter();
-  const drag = useRef(null);
   const viewport = useRef(null);
+  const pointer = useRef(null);
+  const histories = useRef(new Map());
   const [zoom, setZoom] = useState(1);
-  const history = useRef({ past: [], future: [] });
+  const [selected, setSelected] = useState(artifactId || '');
   const [nodeId, setNodeId] = useState(null);
-  const [selected, setSelected] = useState('');
   const [draft, setDraft] = useState(null);
+  const [status, setStatus] = useState('');
   const [saveError, setSaveError] = useState('');
   const { data: maps, loading, error, refetch } = useApi(() => artifactApi.list('mind-map'));
-  const active = maps?.find((map) => map._id === selected) || maps?.[0];
+  const active = maps?.find(map => map._id === selected) || maps?.[0];
+  const nodes = draft && active && draft.id === active._id ? draft.nodes : active?.content?.nodes || [];
+  const chosen = nodes.find(node => node.id === nodeId);
+  const visible = nodes.filter(node => !nodes.some(parent => parent.collapsed && isDescendant(nodes, node.id, parent.id)));
+  const width = Math.max(1000, ...visible.map(node => node.x + 330));
+  const height = Math.max(700, ...visible.map(node => node.y + 200));
 
-  const draftNodes = draft && active && draft.id === active._id ? draft.nodes : active?.content?.nodes || [];
-  const setDraftNodes = (next) => setDraft({ id: active?._id, nodes: typeof next === 'function' ? next(draftNodes) : next });
-
-  const isDescendant = (id, ancestor) => {
-    const visited = new Set(); let node = draftNodes.find(item => item.id === id);
-    while (node?.parent && !visited.has(node.id)) {
-      if (node.parent === ancestor) return true;
-      visited.add(node.id); node = draftNodes.find(item => item.id === node.parent);
-    }
-    return false;
+  const setNodes = (next) => setDraft({ id: active?._id, nodes: next });
+  const history = () => {
+    if (!histories.current.has(active._id)) histories.current.set(active._id, { past: [], future: [] });
+    return histories.current.get(active._id);
   };
-  const visibleNodes = draftNodes.filter(node => !draftNodes.some(parent => parent.collapsed && isDescendant(node.id, parent.id)));
-  const save = async (nodes) => {
+  const persist = async (next, retry = false) => {
     if (!active) return;
-    setSaveError('');
-    if (JSON.stringify(nodes) !== JSON.stringify(active.content.nodes)) { history.current.past.push(active.content.nodes); history.current.future = []; }
+    setStatus('Saving…'); setSaveError('');
     try {
-      await writeArtifact(active, { content: { ...active.content, nodes } });
-      await refetch();
-    } catch (err) { setSaveError(err.message); }
+      await writeArtifact(active, { content: { ...active.content, schemaVersion: 1, nodes: next } }, { retry });
+      await refetch(); setStatus('Saved');
+    } catch (err) { setSaveError(err.message); setStatus('Not saved'); }
   };
-
+  const change = (next, before = nodes) => {
+    if (JSON.stringify(next) === JSON.stringify(before)) return;
+    history().past.push(before); history().future = [];
+    setNodes(next); persist(next);
+  };
+  const editNode = (id, patch) => setNodes(nodes.map(node => node.id === id ? { ...node, ...patch } : node));
+  const commitText = () => {
+    const previous = active.content.nodes;
+    if (JSON.stringify(previous) !== JSON.stringify(nodes)) { history().past.push(previous); history().future = []; persist(nodes); }
+  };
+  const add = (sibling = false) => {
+    const parent = sibling && chosen?.parent ? nodes.find(node => node.id === chosen.parent) : chosen || nodes.find(node => node.parent == null);
+    if (!parent) return;
+    const node = { id: crypto.randomUUID(), text: 'New idea', notes: '', parent: parent.id, x: parent.x + 340, y: parent.y + 170 };
+    const siblings = nodes.filter(item => item.parent === parent.id);
+    if (siblings.length) node.y = Math.max(...siblings.map(item => item.y)) + 170;
+    change([...nodes.map(item => item.id === parent.id ? { ...item, collapsed: false } : item), node]);
+    setNodeId(node.id);
+  };
+  const undo = (redo = false) => {
+    const stack = history(); const source = redo ? stack.future : stack.past;
+    const next = source.pop(); if (!next) return;
+    (redo ? stack.past : stack.future).push(nodes); setNodes(next); persist(next);
+  };
   const create = async () => {
-    const title = window.prompt('Name your mind map');
-    if (title?.trim()) {
-      try {
-        const response = await artifactApi.create({ kind: 'mind-map', title: title.trim(), content: freshMap(title.trim()) });
-        setSelected(response.data.data._id);
-        await refetch();
-      } catch (err) { setSaveError(err.message); }
-    }
+    const title = window.prompt('Name your mind map'); if (!title?.trim()) return;
+    try { const response = await artifactApi.create({ kind: 'mind-map', title: title.trim(), content: freshMap(title.trim()) }); setSelected(response.data.data._id); setNodeId(null); await refetch(); }
+    catch (err) { setSaveError(err.message); }
   };
-
-  const addBranch = () => {
-    const root = draftNodes.find((node) => node.id === nodeId) || draftNodes.find((node) => node.parent == null);
-    const nodes = root
-      ? [...draftNodes, { id: crypto.randomUUID(), text: 'New branch', parent: root.id, x: root.x + 250, y: root.y + 130 * draftNodes.length }]
-      : freshMap('Central idea').nodes;
-    setDraftNodes(nodes);
-    save(nodes);
+  const fit = () => {
+    const right = Math.max(500, ...visible.map(node => node.x + 300));
+    const bottom = Math.max(300, ...visible.map(node => node.y + 170));
+    setZoom(Math.min(1.5, Math.max(0.1, Math.min(viewport.current.clientWidth / right, viewport.current.clientHeight / bottom))));
+    viewport.current.scrollTo(0, 0);
+  };
+  const removeBranch = () => {
+    if (!chosen?.parent || !window.confirm('Delete this branch and all its children?')) return;
+    change(nodes.filter(node => node.id !== chosen.id && !isDescendant(nodes, node.id, chosen.id))); setNodeId(null);
   };
 
   if (loading && !maps) return <p>Loading maps…</p>;
-  return <section className="tool-stack">
-    <div className="tool-toolbar">
-      <select aria-label="Choose a mind map" value={active?._id || ''} onChange={(event) => { setSelected(event.target.value); setNodeId(null); history.current = { past: [], future: [] }; }}>
-        <option value="">Choose a map</option>{maps?.map((map) => <option key={map._id} value={map._id}>{map.title}</option>)}
+  return <section className="tool-stack map-workspace">
+    <div className="tool-toolbar artifact-toolbar">
+      <select aria-label="Choose a mind map" value={active?._id || ''} onChange={event => { setSelected(event.target.value); setNodeId(null); setStatus(''); }}>
+        <option value="">Choose a map</option>{maps?.map(map => <option key={map._id} value={map._id}>{map.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New map</button>
-      {active && <><button className="btn btn-ghost" onClick={addBranch}>Add child</button>
-      <button className="btn btn-ghost" onClick={() => { const previous = history.current.past.pop(); if (previous) { const past = [...history.current.past]; history.current.future.push(draftNodes); const future = [...history.current.future]; setDraftNodes(previous); save(previous).then(() => { history.current = { past, future }; }); } }}>Undo</button>
-      <button className="btn btn-ghost" onClick={() => { const next = history.current.future.pop(); if (next) { const future = [...history.current.future]; setDraftNodes(next); save(next).then(() => { history.current.future = future; }); } }}>Redo</button>
-      <button className="btn btn-ghost" onClick={() => { const nodes = draftNodes.map((node, i) => ({ ...node, x: i === 0 ? 370 : 80 + (i % 4) * 250, y: i === 0 ? 90 : 230 + Math.floor(i / 4) * 150 })); setDraftNodes(nodes); save(nodes); }}>Arrange</button>
-      <button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename map', active.title); if (title?.trim()) { try { await writeArtifact(active, { title, content: { nodes: draftNodes } }); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Rename</button>
-      <button className="btn btn-ghost" onClick={async () => { if (window.confirm('Delete this map?')) { try { await artifactApi.remove(active._id); setSelected(''); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Delete map</button>
-      <button className="btn btn-ghost" onClick={() => {
-        const right = Math.max(600, ...visibleNodes.map(node => node.x + 280));
-        const bottom = Math.max(400, ...visibleNodes.map(node => node.y + 160));
-        setZoom(Math.min(1.5, Math.max(0.1, Math.min(viewport.current.clientWidth / right, viewport.current.clientHeight / bottom))));
-        viewport.current.scrollTo(0, 0);
-      }}>Fit map</button>
-      <label>Zoom <input type="range" min="0.1" max="1.5" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label></>}
+      {active && <>
+        <button className="btn btn-ghost" onClick={() => undo()}>Undo</button><button className="btn btn-ghost" onClick={() => undo(true)}>Redo</button>
+        <button className="btn btn-ghost" onClick={() => change(layoutTree(nodes))}>Arrange tree</button>
+        <button className="btn btn-ghost" onClick={fit}>Fit map</button>
+        <details className="artifact-menu"><summary>Map options</summary><div>
+          <button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename map', active.title); if (!title?.trim()) return; try { await writeArtifact(active, { title: title.trim() }); await refetch(); } catch (err) { setSaveError(err.message); } }}>Rename</button>
+          <button className="btn btn-ghost" onClick={async () => { if (!window.confirm('Delete this map?')) return; try { await artifactApi.remove(active._id); setSelected(''); setNodeId(null); await refetch(); } catch (err) { setSaveError(err.message); } }}>Delete map</button>
+        </div></details>
+        <label className="canvas-zoom">Zoom <input type="range" min="0.1" max="1.5" step="0.05" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
+      </>}
+      <span role="status" className="metric-detail">{status}</span>
     </div>
-    {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
-    {active && <div ref={viewport} className="mindmap-canvas" aria-label="Mind map editor">
-      <div style={{ position: 'relative', width: Math.max(2000, ...visibleNodes.map(node => node.x + 300)) * zoom, height: Math.max(1800, ...visibleNodes.map(node => node.y + 180)) * zoom }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}><svg className="mindmap-edges" aria-hidden="true">
-        {visibleNodes.filter((node) => node.parent).map((node) => {
-          const parent = draftNodes.find((item) => item.id === node.parent);
-          return parent && <line key={node.id} x1={parent.x + 100} y1={parent.y + 40} x2={node.x} y2={node.y + 40} />;
-        })}
-      </svg>
-      {visibleNodes.map((node) => <div className="mindmap-node" onClick={() => setNodeId(node.id)} key={node.id} style={{ left: node.x, top: node.y }}>
-        <textarea aria-label="Mind map idea" value={node.text} onChange={(event) => setDraftNodes((current) => current.map((item) => item.id === node.id ? { ...item, text: event.target.value } : item))}
-          onBlur={() => save(draftNodes)} />
-        <div><button className="small-action" aria-label="Drag node" style={{ touchAction: 'none' }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { x: event.clientX, y: event.clientY, node }; }} onPointerMove={(event) => {
-          if (!drag.current) return; const start = drag.current;
-          setDraftNodes(draftNodes.map((item) => item.id === node.id ? { ...item, x: Math.max(0, start.node.x + (event.clientX - start.x) / zoom), y: Math.max(0, start.node.y + (event.clientY - start.y) / zoom) } : item));
-        }} onPointerCancel={() => { drag.current = null; }} onPointerUp={() => { drag.current = null; save(draftNodes); }}>✥</button>
-        <button className="small-action" aria-label={node.collapsed ? 'Expand branch' : 'Collapse branch'} onClick={() => { const nodes = draftNodes.map(item => item.id === node.id ? { ...item, collapsed: !item.collapsed } : item); setDraftNodes(nodes); save(nodes); }}>{node.collapsed ? '+' : '−'}</button>
-        {node.parent && <select aria-label="Parent idea" value={node.parent} onChange={(event) => { const nodes = draftNodes.map(item => item.id === node.id ? { ...item, parent: event.target.value } : item); setDraftNodes(nodes); save(nodes); }}>
-          {draftNodes.filter(item => item.id !== node.id && !isDescendant(item.id, node.id)).map(item => <option key={item.id} value={item.id}>{item.text.slice(0, 25)}</option>)}
-        </select>}
-        {node.parent && <button className="small-action" aria-label="Delete branch" onClick={() => {
-          if (!window.confirm('Delete this branch and its children?')) return;
-          const removed = new Set([node.id]); let changed = true;
-          while (changed) { changed = false; draftNodes.forEach((item) => { if (removed.has(item.parent) && !removed.has(item.id)) { removed.add(item.id); changed = true; } }); }
-          const nodes = draftNodes.filter((item) => !removed.has(item.id)); setDraftNodes(nodes); save(nodes);
-        }}>×</button>}</div>
-      </div>)}
-    </div></div></div>}
+    {(error || saveError) && <div role="alert" className="error-text">{error || saveError}<button className="btn btn-ghost" onClick={() => persist(nodes, true)}>Retry save</button></div>}
+    {active && <>
+      <div className="map-selection-panel" aria-label="Selected idea controls">
+        <button className="btn btn-ghost" onClick={() => add()}>Add child</button>
+        {chosen && <>
+          {chosen.parent && <button className="btn btn-ghost" onClick={() => add(true)}>Add sibling</button>}
+          <button className="btn btn-ghost" onClick={() => change(nodes.map(node => node.id === chosen.id ? { ...node, collapsed: !node.collapsed } : node))}>{chosen.collapsed ? 'Expand' : 'Collapse'}</button>
+          {chosen.parent && <><label>Connect to <select value={chosen.parent} onChange={event => change(nodes.map(node => node.id === chosen.id ? { ...node, parent: event.target.value } : node))}>{nodes.filter(node => node.id !== chosen.id && !isDescendant(nodes, node.id, chosen.id)).map(node => <option value={node.id} key={node.id}>{node.text.slice(0, 40)}</option>)}</select></label><button className="btn btn-ghost" onClick={removeBranch}>Delete branch</button></>}
+          <label className="map-notes">Notes <textarea value={chosen.notes || ''} aria-label="Supporting notes" onFocus={() => { pointer.current = null; }} onChange={event => editNode(chosen.id, { notes: event.target.value })} onBlur={commitText} /></label>
+        </>}
+        {!chosen && <span className="metric-detail">Select an idea to edit its branches. Drag the canvas to pan.</span>}
+      </div>
+      <div ref={viewport} className="mindmap-canvas" aria-label="Mind map editor" onPointerDown={event => {
+        if (event.target !== event.currentTarget && !event.target.hasAttribute('data-map-background')) return;
+        event.currentTarget.setPointerCapture(event.pointerId); pointer.current = { type: 'pan', x: event.clientX, y: event.clientY, left: event.currentTarget.scrollLeft, top: event.currentTarget.scrollTop };
+      }} onPointerMove={event => {
+        const start = pointer.current; if (start?.type !== 'pan') return;
+        event.currentTarget.scrollLeft = start.left - (event.clientX - start.x); event.currentTarget.scrollTop = start.top - (event.clientY - start.y);
+      }} onPointerUp={() => { if (pointer.current?.type === 'pan') pointer.current = null; }} onPointerCancel={() => { pointer.current = null; }}>
+        <div data-map-background style={{ position: 'relative', width: width * zoom, height: height * zoom }}>
+          <div data-map-background style={{ width, height, transform: `scale(${zoom})`, transformOrigin: '0 0' }}>
+            <svg className="mindmap-edges" width={width} height={height} aria-hidden="true">{visible.filter(node => node.parent).map(node => {
+              const parent = nodes.find(item => item.id === node.parent); if (!parent) return null;
+              const x = parent.x + 260; const y = parent.y + 62;
+              return <path key={node.id} d={`M${x},${y} C${x + 40},${y} ${node.x - 40},${node.y + 62} ${node.x},${node.y + 62}`} />;
+            })}</svg>
+            {visible.map(node => <article className={`mindmap-node ${node.id === nodeId ? 'is-selected' : ''}`} key={node.id} style={{ left: node.x, top: node.y }}>
+              <button className="node-drag" aria-label={`Move ${node.text}`} style={{ touchAction: 'none' }} onFocus={() => setNodeId(node.id)} onPointerDown={event => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); setNodeId(node.id); pointer.current = { type: 'node', x: event.clientX, y: event.clientY, node, before: nodes }; }} onPointerMove={event => {
+                const start = pointer.current; if (start?.type !== 'node') return;
+                editNode(node.id, { x: Math.max(0, start.node.x + (event.clientX - start.x) / zoom), y: Math.max(0, start.node.y + (event.clientY - start.y) / zoom) });
+              }} onPointerUp={event => { event.stopPropagation(); const start = pointer.current; pointer.current = null; if (start?.type === 'node') change(nodes, start.before); }} onPointerCancel={() => { pointer.current = null; }} onKeyDown={event => {
+                const delta = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[event.key];
+                if (delta) { event.preventDefault(); change(nodes.map(item => item.id === node.id ? { ...item, x: Math.max(0, item.x + delta[0]), y: Math.max(0, item.y + delta[1]) } : item)); }
+              }}>✥ <span>{node.parent ? 'Idea' : 'Central topic'}</span>{node.collapsed && <span> · collapsed</span>}</button>
+              <textarea aria-label="Mind map idea" value={node.text} onFocus={() => setNodeId(node.id)} onChange={event => editNode(node.id, { text: event.target.value })} onBlur={commitText} onKeyDown={event => {
+                if (event.key === 'Tab' && !event.shiftKey) { event.preventDefault(); commitText(); add(); }
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); commitText(); add(true); }
+              }} />
+            </article>)}
+          </div>
+        </div>
+      </div>
+    </>}
     {!active && <p>Create a map, or ask Aria to generate one from a topic or PDF.</p>}
   </section>;
 }
