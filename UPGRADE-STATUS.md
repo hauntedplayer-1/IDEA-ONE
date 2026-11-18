@@ -1,5 +1,7 @@
 # IDEA-ONE upgrade status
 
+Release review completed on November 18, 2026. The original upgrade features are implemented; the latest acceptance results and operating limits below describe what was verified. The future minimalist redesign is outside this release.
+
 ## Implemented
 
 - Seven navigation destinations. Timelines are embedded in Dashboard; active Eisenhower and Spaced Repetition features are removed. The user declined migration of old Eisenhower tasks.
@@ -117,3 +119,17 @@ A 13-page fixture exercised two analysis groups: a raster-only scanned quadratic
 Dashboard schedule editing was missing from the prior implementation and is now provided through an Edit control using the existing editor. Changes validate time ordering and preserve completion/color. A focused interaction test covers that workflow. Creating/renaming maps and decks now uses in-page name forms with pending-change protection, bounded input, error retention and retry, replacing browser naming prompts.
 
 Release checks for this change: 24 backend tests, 21 frontend tests, lint and production build. The post-fix deployed symbol display and manual editing check are recorded after deployment.
+
+## Final deployed acceptance
+
+Vercel and Render both confirmed 87741c5 live. The same saved 13-page source was reopened after a browser refresh, then generated again using the completed page analyses. The resulting quadratic card displayed readable definitions for a, b, c and x, the expected equation and original page 1. The earlier capacitor card correctly cited original page 13. The verified deck was renamed through the new in-page form and the saved library reflected that name.
+
+In production, a new QA schedule block was created, reopened through Edit, renamed, and found with its corrected title after a full refresh. A separate QA mind map was created using the in-page form, given a child branch, edited, and reopened after refresh with the saved branch text intact. Existing user maps were left untouched.
+
+The private second-account session was signed out through its profile menu. Its workspace was replaced by the Google sign-in screen. The original account stayed signed in with its own saved map and schedule. Automated teardown tests additionally cover pending requests and queued writes during unmount; this live sign-out occurred with no pending edits.
+
+Kanban native and touch drop paths, priority retention, edge scrolling and cancellation pass interaction tests. Pinboard zoom-aware movement, overlap order, cancellation, queued deletion and failed-save recovery pass interaction tests. Narrow browser navigation and theme readability were inspected live. These are specified acceptance samples, not an exhaustive guarantee for every device or AI-generated document.
+
+Regular API requests now allow 60 seconds for a sleeping free backend to wake; the previous 10-second timeout produced a live loading failure. Requests remain bounded and retain retry/error controls.
+
+Final validation: 24 backend tests and 21 frontend tests pass; render/math regression checks, lint and production build pass. No database migration was run because the user declined the old Eisenhower tasks. No paid service or new environment setting is required. The remaining limitations are the operating limits above: model-reported OCR/coverage, review of uncertain equations, bounded page/card counts, and provider availability. The implementation and release acceptance work is complete within those boundaries.
