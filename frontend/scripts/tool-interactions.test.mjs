@@ -5,6 +5,7 @@ import {createServer} from 'vite';
 import React from 'react';
 const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'http://localhost'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;
+globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
 dom.window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};dom.window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
 globalThis.HTMLElement=dom.window.HTMLElement;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
@@ -80,7 +81,7 @@ test('pinboard conflict recovery restores saved text and clears pending changes'
   fireEvent.click(await screen.findByRole('button',{name:'Continue anyway'}));
   await waitFor(()=>assert.equal(screen.getByRole('textbox',{name:'Note'}).value,'Server note'));
   await waitFor(()=>assert.equal(hasPendingChanges(),false));
-  assert.equal(screen.getByRole('combobox',{name:'Note size'}).value,'300');
+  assert.equal(screen.queryByRole('combobox',{name:'Note size'}),null);assert.equal(screen.getByRole('textbox',{name:'Note'}).closest('article').style.width,'280px');
 });
 
 test('selecting an overlapping note brings it forward using bounded CSS layers',async()=>{
@@ -195,4 +196,16 @@ test('calendar top layer supports month navigation and dates at the end of the m
  render(React.createElement(DateField,{value:'2026-11-19',onChange:e=>{date=e.target.value;}}));fireEvent.click(screen.getByRole('button',{name:'Open calendar'}));
  assert.ok(screen.getByRole('dialog',{name:'Calendar'}).hasAttribute('open'));fireEvent.click(screen.getByRole('button',{name:'Next month'}));fireEvent.click(screen.getByRole('button',{name:'2026-12-29'}));assert.equal(date,'2026-12-29');
  fireEvent.click(screen.getByRole('button',{name:'Open calendar'}));fireEvent.click(screen.getByRole('button',{name:'Previous month'}));fireEvent.click(screen.getByRole('button',{name:'2026-10-28'}));assert.equal(date,'2026-10-28');
+});
+test('pinboard drift settles and stops when a new interaction begins',async()=>{
+ storeFor({_id:'note',kind:'pinboard',title:'Note',revision:1,content:{text:'Note',x:40,y:50,z:1,color:'#f6d66b'}});
+ const frames=new Map();let id=0;const oldRequest=globalThis.requestAnimationFrame,oldCancel=globalThis.cancelAnimationFrame;
+ globalThis.requestAnimationFrame=fn=>{frames.set(++id,fn);return id;};globalThis.cancelAnimationFrame=id=>frames.delete(id);
+ try{const {container}=render(React.createElement(PinTool));const board=screen.getByRole('generic',{name:'Pinboard canvas'});
+ fireEvent.pointerDown(board,{clientX:0,clientY:0,button:0,pointerId:12});fireEvent.pointerMove(board,{clientX:80,clientY:40,pointerId:12});fireEvent.pointerUp(board,{clientX:80,clientY:40,pointerId:12});
+ const release=container.querySelector('.pinboard-world').style.transform;assert.equal(frames.size,1);
+ for(let time=0;time<800&&frames.size;time+=16){const queued=[...frames.values()];frames.clear();await act(async()=>queued.forEach(fn=>fn(time)));}
+ assert.notEqual(container.querySelector('.pinboard-world').style.transform,release);assert.equal(frames.size,0);
+ fireEvent.pointerDown(board,{clientX:0,clientY:0,button:0,pointerId:13});fireEvent.pointerMove(board,{clientX:40,clientY:20,pointerId:13});fireEvent.pointerUp(board,{clientX:40,clientY:20,pointerId:13});assert.equal(frames.size,1);fireEvent.wheel(board,{deltaY:10});assert.equal(frames.size,0);
+ cleanup();}finally{globalThis.requestAnimationFrame=oldRequest;globalThis.cancelAnimationFrame=oldCancel;}
 });

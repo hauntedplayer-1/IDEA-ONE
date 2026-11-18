@@ -102,10 +102,10 @@ export default function MindMaps({ artifactId } = {}) {
         <button className="btn btn-ghost" onClick={() => undo()}>Undo</button><button className="btn btn-ghost" onClick={() => undo(true)}>Redo</button>
         <button className="btn btn-ghost" onClick={() => change(layoutTree(nodes))}>Arrange tree</button>
         <button className="btn btn-ghost" onClick={fit}>Fit map</button>
-        <details className="artifact-menu"><summary>Map options</summary><div>
+        <div className="map-actions">
           <button className="btn btn-ghost" onClick={() => setNaming('rename')}>Rename</button>
           <button className="btn btn-ghost" onClick={async () => { if (!await confirmAction('Delete this map?')) return; try { await artifactApi.remove(active._id); setSelected(''); setNodeId(null); await refetch(); } catch (err) { setSaveError(err.message); } }}>Delete map</button>
-        </div></details>
+        </div>
         <label className="canvas-zoom">Zoom <input type="range" min="0.1" max="1.5" step="0.05" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
       </>}
       <span role="status" className="metric-detail">{status}</span>
