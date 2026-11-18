@@ -1,10 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-// Multiline adaptation of the supplied Skiper smooth-caret input.
+// The shared site caret enhances this native textarea alongside every other editor.
 export default function SmoothTextarea({className='',...props}) {
- const input=useRef(null),mirror=useRef(null),caret=useRef(null);const [active,setActive]=useState(false);
- useEffect(()=>{
- const el=input.current,box=mirror.current,mark=caret.current;
- const update=()=>{if(!el||!box)return;const style=getComputedStyle(el);for(const key of ['font','letterSpacing','lineHeight','padding','border','boxSizing','wordSpacing','tabSize'])box.style[key]=style[key];box.style.width=el.clientWidth+'px';box.textContent=el.value.slice(0,el.selectionStart);const span=document.createElement('span');span.textContent='\u200b';box.append(span);mark.style.left=(span.offsetLeft-el.scrollLeft)+'px';mark.style.top=(span.offsetTop-el.scrollTop)+'px';mark.style.height=(parseFloat(style.lineHeight)||22)+'px';mark.style.visibility=el.selectionStart===el.selectionEnd?'visible':'hidden';};
- const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(update):null;observer?.observe(el);for(const event of ['input','click','keyup','scroll','focus'])el.addEventListener(event,update);const selection=()=>{if(document.activeElement===el)update();};document.addEventListener('selectionchange',selection);document.fonts?.addEventListener('loadingdone',update);update();return()=>{observer?.disconnect();for(const event of ['input','click','keyup','scroll','focus'])el.removeEventListener(event,update);document.removeEventListener('selectionchange',selection);document.fonts?.removeEventListener('loadingdone',update);};},[]);
- return <div className={'smooth-composer '+(active&&typeof ResizeObserver!=='undefined'?'caret-active':'')}><textarea {...props} ref={input} className={'field '+className} onFocus={e=>{setActive(true);props.onFocus?.(e);}} onBlur={e=>{setActive(false);props.onBlur?.(e);}} onCompositionStart={()=>setActive(false)} onCompositionEnd={()=>setActive(true)}/><div className="caret-mirror" aria-hidden="true" ref={mirror}/><span className="smooth-caret" aria-hidden="true" ref={caret}/></div>;
+ return <textarea {...props} spellCheck={false} autoCorrect="off" autoCapitalize="off" className={'field '+className}/>;
 }
