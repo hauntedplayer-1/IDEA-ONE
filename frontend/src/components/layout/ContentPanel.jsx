@@ -9,6 +9,7 @@ import Pinboard from '../tools/Pinboard';
 import MindMaps from '../tools/MindMaps';
 import Flashcards from '../tools/Flashcards';
 import PdfSpace from '../tools/PdfSpace';
+import ToolErrorBoundary from '../tools/ToolErrorBoundary';
 
 const TOOLS = {
   kanban: lazy(() => import('../tools/KanbanBoard')),
@@ -96,14 +97,14 @@ export default function ContentPanel({ activeItem, date, onNavigate, timer }) {
 
   return (
     <>
-    <div hidden={activeItem.id !== 'pdf-space'}><PdfSpace onNavigate={onNavigate} /></div>
+    <div hidden={activeItem.id !== 'pdf-space'}><ToolErrorBoundary><PdfSpace onNavigate={onNavigate} /></ToolErrorBoundary></div>
     {activeItem.id === 'dashboard' ? <DashboardView date={date} onNavigate={onNavigate} timer={timer} /> : activeItem.id !== 'pdf-space' && <div className="tool-page enter-item">
       <header className="tool-heading">
         <p className="eyebrow"><Icon name={activeItem.icon} size={18} /> Study workspace</p>
         <h1>{activeItem.label}</h1>
         <p>{activeItem.description}</p>
       </header>
-      {Tool && <Suspense fallback={<Spinner />}><Tool onNavigate={onNavigate} /></Suspense>}
+      {Tool && <ToolErrorBoundary key={activeItem.id}><Suspense fallback={<Spinner />}><Tool onNavigate={onNavigate} /></Suspense></ToolErrorBoundary>}
     </div>}
     </>
   );

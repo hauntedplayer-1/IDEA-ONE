@@ -6,6 +6,7 @@ import useArtifactWriter from '../../hooks/useArtifactWriter';
 export default function Pinboard() {
   const writeArtifact = useArtifactWriter();
   const drag = useRef(null);
+  const viewport = useRef(null);
   const noteDrafts = useRef(new Map());
   const [zoom, setZoom] = useState(1);
   const [positions, setPositions] = useState({});
@@ -34,9 +35,13 @@ export default function Pinboard() {
   const remove = async (id) => { try { await artifactApi.remove(id); refetch(); } catch (err) { setSaveError(err.message); } };
   if (loading && !data) return <p>Loading pinboard…</p>;
   return <section className="pinboard">
-    <header><h2>Pinboard</h2><label>Zoom <input type="range" min="0.3" max="1.5" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label><button className="btn btn-primary" disabled={saving} onClick={add}>Add note</button></header>
+    <header><h2>Pinboard</h2><button className="btn btn-ghost" onClick={() => {
+      const right = Math.max(500, ...(data || []).map(note => (positions[note._id]?.x ?? note.content.x) + 220));
+      const bottom = Math.max(400, ...(data || []).map(note => (positions[note._id]?.y ?? note.content.y) + 240));
+      setZoom(Math.min(1.5, Math.max(0.1, Math.min(viewport.current.clientWidth / right, viewport.current.clientHeight / bottom)))); viewport.current.scrollTo(0, 0);
+    }}>Fit notes</button><label>Zoom <input type="range" min="0.1" max="1.5" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label><button className="btn btn-primary" disabled={saving} onClick={add}>Add note</button></header>
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
-    <div className="pinboard-surface"><div style={{ width: 2400 * zoom, height: 1800 * zoom, position: 'relative' }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{data?.map((note) => <article key={note._id} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, zIndex: positions[note._id]?.z ?? note.content.z ?? 1 }}>
+    <div ref={viewport} className="pinboard-surface"><div style={{ width: Math.max(2400, ...(data || []).map(note => (positions[note._id]?.x ?? note.content.x) + 240)) * zoom, height: Math.max(1800, ...(data || []).map(note => (positions[note._id]?.y ?? note.content.y) + 300)) * zoom, position: 'relative' }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{data?.map((note) => <article key={note._id} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, zIndex: positions[note._id]?.z ?? note.content.z ?? 1 }}>
       <button style={{ touchAction: 'none' }} aria-label="Drag note" onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = { x: event.clientX, y: event.clientY, start: positions[note._id] || noteDrafts.current.get(note._id) || note.content };

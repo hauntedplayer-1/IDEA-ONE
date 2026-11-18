@@ -15,7 +15,7 @@ export default function Flashcards() {
   const [saveError, setSaveError] = useState('');
   const { data: decks, loading, error, refetch } = useApi(() => artifactApi.list('flashcard-deck'));
   const deck = decks?.find((item) => item._id === selected) || decks?.[0];
-  const draftCards = draft?.id === deck?._id ? draft.cards : deck?.content?.cards || [];
+  const draftCards = draft && deck && draft.id === deck._id ? draft.cards : deck?.content?.cards || [];
   const setDraftCards = (next) => setDraft({ id: deck?._id, cards: typeof next === 'function' ? next(draftCards) : next });
   const card = draftCards[index];
 
@@ -59,7 +59,7 @@ export default function Flashcards() {
     </div>
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
     {deck && editing && <button className="btn btn-ghost" onClick={saveCard}>Save deck</button>}
-    {deck?.content.sourceCoverage && <p className="metric-detail">Source coverage: {deck.content.sourceCoverage}</p>}
+    {deck?.content?.sourceCoverage && <p className="metric-detail">Source coverage: {deck.content.sourceCoverage}</p>}
     {card ? <div className="flashcard-wrap">
       <article className="flashcard" onClick={() => setShowAnswer((value) => !value)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowAnswer((value) => !value); } if (event.key === 'ArrowRight') { setIndex(Math.min(index + 1, draftCards.length - 1)); setShowAnswer(false); } if (event.key === 'ArrowLeft') { setIndex(Math.max(0, index - 1)); setShowAnswer(false); } }}>
         <label>{showAnswer ? 'Answer' : 'Question'}</label>
