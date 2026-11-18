@@ -25,7 +25,7 @@ async function analyzeDocument({userId,body,ai,model,kind,cardMode='formula',onP
   const field=mode==='formulas' ? 'formulas' : 'concepts';
   const analysis={[field]:[],processedPages:[],unreadablePages:[],coverage:[]};
   const source={documentId:String(doc._id),pages,submittedPages:[],analyzedPages:[],failedPages:[],failedGroups:[],reportedProcessedPages:[],reportedUnreadablePages:[]};
-  let blocked=null;
+  let blocked=null; let firstFailure=null;
   for(let i=0;i<groups.length;i++) {
     const group=groups[i]; const query={userId,documentId:body.documentId,key:group.join(','),mode};
     await onProgress({completedGroups:i,totalGroups:groups.length,message:`Reading group ${i+1} of ${groups.length}`});
@@ -47,12 +47,13 @@ async function analyzeDocument({userId,body,ai,model,kind,cardMode='formula',onP
       analysis.processedPages.push(...payload.processedPages); analysis.unreadablePages.push(...payload.unreadablePages);
       source.analyzedPages.push(...group); source.reportedProcessedPages.push(...payload.processedPages); source.reportedUnreadablePages.push(...payload.unreadablePages);
     } catch(error) {
-      const message=error.publicMessage || (Number(error.status)===429 ? 'Gemini usage limit reached.' : 'This page group could not be read.');
+      firstFailure ||= error;
+      const message=error.publicMessage || (Number(error.status)===429 ? 'Gemini usage limit reached.' : [500,502,503,504].includes(Number(error.status)) ? 'Gemini is temporarily busy or unavailable. Retry this page group.' : 'This page group could not be read.');
       source.failedPages.push(...group); source.failedGroups.push({pages:group,message});
       if([401,403,429,410].includes(Number(error.status))) blocked=error;
     }
   }
-  if(!source.analyzedPages.length) throw blocked || fail(502,'Aria could not analyze any selected page groups. Retry the request; completed groups are cached.');
+  if(!source.analyzedPages.length) throw blocked || firstFailure || fail(502,'Aria could not analyze any selected page groups. Retry the request; completed groups are cached.');
   const seen=new Set();
   analysis[field]=analysis[field].filter(item=>{const raw=String(item.equation || item.topic || '');const key=mode==='formulas' ? [raw,item.symbols || '',item.conditions || ''].join('|').replace(/\s+/g,'') : raw.replace(/\s+/g,'').toLowerCase();if(!raw || seen.has(key)) return false;seen.add(key);return true;});
   if(JSON.stringify(analysis).length>250000) throw fail(422,'This selection contains too much material. Choose a smaller chapter.');

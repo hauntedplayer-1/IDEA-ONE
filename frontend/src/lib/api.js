@@ -61,7 +61,7 @@ export const timeblockApi = {
 export const artifactApi = {
   list: (kind) => api.get(`/study/artifacts/${kind}`),
   create: (data) => api.post('/study/artifacts', data),
-  update: (id, data) => api.patch(`/study/artifacts/${id}`, data),
+  update: (id, data, options = {}) => api.patch(`/study/artifacts/${id}`, data, options),
   remove: (id) => api.delete(`/study/artifacts/${id}`),
 };
 

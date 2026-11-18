@@ -7,10 +7,12 @@ const dom=new JSDOM('<!doctype html><html><body></body></html>',{url:'http://loc
 globalThis.window=dom.window;globalThis.document=dom.window.document;
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
 globalThis.HTMLElement=dom.window.HTMLElement;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+window.PointerEvent=class extends window.MouseEvent {constructor(type,options={}){super(type,options);this.pointerId=options.pointerId ?? 1;this.pointerType=options.pointerType || 'touch';}};
+window.HTMLElement.prototype.setPointerCapture=()=>{};
 const {render,screen,fireEvent,waitFor,cleanup,act}=await import('@testing-library/react');
 let server,MapTool,CardTool,PinTool,hasPendingChanges;
 before(async()=>{
-  server=await createServer({server:{middlewareMode:true},plugins:[{name:'interaction-fixtures',enforce:'pre',transform(source,id){
+  server=await createServer({server:{middlewareMode:true,hmr:false},plugins:[{name:'interaction-fixtures',enforce:'pre',transform(source,id){
     const path=id.replaceAll('\\','/');
     if(path.endsWith('/src/lib/api.js'))return `export const artifactApi={remove:(id)=>globalThis.__store.remove(id),update:(id,patch)=>globalThis.__store.update(id,patch),list:async()=>({data:{data:globalThis.__store.items}})};`;
     if(path.endsWith('/src/hooks/useApi.js'))return `import {useState,useEffect} from 'react';export function useApi(fn,deps=[],options={}){const store=globalThis.__store;const [data,setData]=useState(structuredClone(store.items));const refetch=async()=>{const items=structuredClone(store.items);setData(items);options.onSuccess?.(items);return items;};useEffect(()=>{Promise.resolve().then(refetch);},deps);store.refresh=refetch;return {data,loading:false,error:null,refetch};}`;
@@ -101,4 +103,38 @@ test('deleting a note waits for its queued save and leaves no stale save error',
   await waitFor(()=>assert.equal(deleted,true));
   await waitFor(()=>assert.equal(screen.queryByRole('textbox',{name:'Note'}),null));
   assert.equal(screen.queryByRole('button',{name:'Download edits'}),null);assert.equal(hasPendingChanges(),false);
+});
+
+test('touch note dragging uses board coordinates at zoom and cancellation restores position',async()=>{
+  const store=storeFor({_id:'note',kind:'pinboard',title:'Note',revision:1,content:{text:'Touch note',x:40,y:50,z:1,color:'#f6d66b'}});
+  const {container}=render(React.createElement(PinTool));
+  fireEvent.change(screen.getByRole('slider'),{target:{value:'0.5'}});
+  const handle=screen.getByRole('button',{name:'Drag note'});
+  fireEvent.pointerDown(handle,{clientX:10,clientY:20,pointerId:7});
+  fireEvent.pointerMove(handle,{clientX:40,clientY:60,pointerId:7});
+  fireEvent.pointerUp(handle,{clientX:50,clientY:70,pointerId:7});
+  await waitFor(()=>assert.equal(store.items[0].content.x,120));assert.equal(store.items[0].content.y,150);
+  fireEvent.pointerDown(handle,{clientX:0,clientY:0,pointerId:8});
+  fireEvent.pointerMove(handle,{clientX:60,clientY:60,pointerId:8});
+  fireEvent.pointerCancel(handle,{pointerId:8});
+  assert.equal(container.querySelector('article').style.left,'120px');
+  assert.equal(container.querySelector('article').style.top,'150px');
+  await waitFor(()=>assert.equal(hasPendingChanges(),false));
+  assert.equal(store.items[0].content.x,120);
+});
+
+test('touch map dragging saves the release point, supports undo, and cancels cleanly',async()=>{
+  const store=storeFor({_id:'map',kind:'mind-map',title:'Map',revision:1,content:{nodes:[{id:'root',text:'Topic',parent:null,x:60,y:60}]}});
+  render(React.createElement(MapTool));await waitFor(()=>assert.equal(screen.getByRole('combobox',{name:'Choose a mind map'}).value,'map'));
+  const handle=screen.getByRole('button',{name:'Move Topic'});
+  fireEvent.pointerDown(handle,{clientX:10,clientY:10,pointerId:7});
+  fireEvent.pointerMove(handle,{clientX:30,clientY:40,pointerId:7});
+  fireEvent.pointerUp(handle,{clientX:50,clientY:60,pointerId:7});
+  await waitFor(()=>assert.equal(store.items[0].content.nodes[0].x,100));assert.equal(store.items[0].content.nodes[0].y,110);
+  fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+  await waitFor(()=>assert.equal(store.items[0].content.nodes[0].x,60));
+  fireEvent.pointerDown(handle,{clientX:0,clientY:0,pointerId:8});
+  fireEvent.pointerMove(handle,{clientX:100,clientY:100,pointerId:8});
+  fireEvent.pointerCancel(handle,{pointerId:8});
+  assert.equal(handle.closest('article').style.left,'60px');assert.equal(hasPendingChanges(),false);
 });

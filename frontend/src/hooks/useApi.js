@@ -29,18 +29,19 @@ export function useApi(apiFn, deps = [], opts = {}) {
   }, []);
 
   const execute = useCallback(async (...args) => {
+    if (!mounted.current) return null;
     const currentRequest = ++requestId.current;
     if (mounted.current) setState(s => ({ ...s, loading: true, error: null }));
     try {
       const response = await apiFn(...args);
       const data = response.data?.data ?? response.data;
       if (mounted.current && currentRequest === requestId.current) setState({ data, loading: false, error: null });
-      onSuccess?.(data);
+      if (mounted.current && currentRequest === requestId.current) onSuccess?.(data);
       return data;
     } catch (err) {
       const error = err.message || "Request failed";
       if (mounted.current && currentRequest === requestId.current) setState(s => ({ ...s, loading: false, error }));
-      onError?.(error);
+      if (mounted.current && currentRequest === requestId.current) onError?.(error);
       return null;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
@@ -81,17 +82,18 @@ export function useMutation(apiFn, opts = {}) {
   }, [apiFn]);
 
   const mutate = useCallback(async (...args) => {
+    if (!mounted.current) return null;
     if (mounted.current) setState({ loading: true, error: null });
     try {
       const response = await apiRef.current(...args);
       const data = response.data?.data ?? response.data;
       if (mounted.current) setState({ loading: false, error: null });
-      onSuccess?.(data);
+      if (mounted.current) onSuccess?.(data);
       return data;
     } catch (err) {
       const error = err.message || "Mutation failed";
       if (mounted.current) setState({ loading: false, error });
-      onError?.(error);
+      if (mounted.current) onError?.(error);
       return null;
     }
   }, [onSuccess, onError]);

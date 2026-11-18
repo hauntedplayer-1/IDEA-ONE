@@ -140,7 +140,12 @@ export default function MindMaps({ artifactId } = {}) {
               <button className="node-drag" aria-label={`Move ${node.text}`} style={{ touchAction: 'none' }} onFocus={() => setNodeId(node.id)} onPointerDown={event => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); setNodeId(node.id); pointer.current = { type: 'node', x: event.clientX, y: event.clientY, node, before: nodes }; }} onPointerMove={event => {
                 const start = pointer.current; if (start?.type !== 'node') return;
                 editNode(node.id, { x: Math.max(0, start.node.x + (event.clientX - start.x) / zoom), y: Math.max(0, start.node.y + (event.clientY - start.y) / zoom) });
-              }} onPointerUp={event => { event.stopPropagation(); const start = pointer.current; pointer.current = null; if (start?.type === 'node') change(nodes, start.before); }} onPointerCancel={() => { pointer.current = null; }} onKeyDown={event => {
+              }} onPointerUp={event => {
+                event.stopPropagation();const start=pointer.current;pointer.current=null;
+                if(start?.type==='node')change(nodes.map(item=>item.id===start.node.id?{...item,x:Math.max(0,start.node.x+(event.clientX-start.x)/zoom),y:Math.max(0,start.node.y+(event.clientY-start.y)/zoom)}:item),start.before);
+              }} onPointerCancel={() => {
+                const start=pointer.current;pointer.current=null;if(start?.type==='node')setNodes(start.before);
+              }} onKeyDown={event => {
                 const delta = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[event.key];
                 if (delta) { event.preventDefault(); change(nodes.map(item => item.id === node.id ? { ...item, x: Math.max(0, item.x + delta[0]), y: Math.max(0, item.y + delta[1]) } : item)); }
               }}>✥ <span>{node.parent ? 'Idea' : 'Central topic'}</span>{node.collapsed && <span> · collapsed</span>}</button>

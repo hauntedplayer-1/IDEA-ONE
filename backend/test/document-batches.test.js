@@ -54,3 +54,13 @@ test('a heartbeat-renewed job does not lose its generation lock during stale cle
   t.mock.method(Lock,'deleteOne',async()=>{assert.fail('renewed job lock must remain');});
   await expireStale('owner');
 });
+
+test('PDF analysis preserves exhausted provider outages instead of disguising them as unreadable pages',async t=>{
+  const doc={_id:'a'.repeat(24),mimeType:'application/pdf',pageCount:1,name:'source',variants:[{key:'1',uri:'fixture',expiresAt:new Date(Date.now()+60000)}]};
+  t.mock.method(Document,'findOne',()=>({select:async()=>doc}));
+  t.mock.method(Analysis,'findOne',async()=>null);
+  t.mock.method(Usage,'updateOne',async()=>({}));t.mock.method(Usage,'findOneAndUpdate',async()=>({count:1}));
+  let attempts=0;const ai={models:{generateContent:async()=>{attempts++;throw Object.assign(new Error('Provider busy'),{status:503});}}};
+  await assert.rejects(analyzeDocument({userId:'owner',body:{documentId:doc._id},ai,model:'fixture',kind:'flashcard-deck'}),error=>error.status===503);
+  assert.equal(attempts,3);
+});

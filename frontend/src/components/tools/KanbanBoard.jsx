@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApi, useMutation } from '../../hooks/useApi';
 import { useProductivity } from '../../context/ProductivityContext';
 import { kanbanApi } from '../../lib/api';
@@ -119,6 +119,8 @@ export default function KanbanBoard() {
   const [priorityFilter, setPriorityFilter] = useState('all');
   const titleInput = useRef(null);
   const touchDrag = useRef(null);
+  const touchPoint = useRef(null);
+  const scrollFrame = useRef(null);
   const dropTarget = useRef(null);
   const [hoverColumn, setHoverColumn] = useState(null);
   const { refreshTaskCounts } = useProductivity();
@@ -142,14 +144,25 @@ export default function KanbanBoard() {
     ({taskId,columnId})=>kanbanApi.updateTask(activeBoardId,taskId,{newColumnId:columnId}),{onSuccess:handleTaskChange}
   );
   const highlight = id => {dropTarget.current=id;setHoverColumn(id);};
-  const clearDrag = () => {touchDrag.current=null;highlight(null);};
+  const clearDrag = () => {touchDrag.current=null;touchPoint.current=null;cancelAnimationFrame(scrollFrame.current);scrollFrame.current=null;highlight(null);};
+  useEffect(()=>()=>{touchDrag.current=null;touchPoint.current=null;cancelAnimationFrame(scrollFrame.current);scrollFrame.current=null;},[activeBoardId]);
+  const trackTouch = () => {
+    if(!touchDrag.current || !touchPoint.current)return;
+    const {x,y}=touchPoint.current;
+    const edge=64;
+    const amount=y<edge ? -Math.ceil((edge-y)/5) : y>window.innerHeight-edge ? Math.ceil((y-window.innerHeight+edge)/5) : 0;
+    if(amount)window.scrollBy(0,Math.max(-18,Math.min(18,amount)));
+    const column=document.elementFromPoint(x,y)?.closest('[data-kanban-column]');
+    highlight(column?.dataset.boardId===activeBoardId ? column.dataset.kanbanColumn : null);
+    scrollFrame.current=requestAnimationFrame(trackTouch);
+  };
   const drop = (payload, target) => {
     if(!dropping && payload.boardId===activeBoardId && payload.columnId!==target && activeBoard?.columns.some(column=>column.id===target) && activeBoard?.columns.find(column=>column.id===payload.columnId)?.tasks.some(task=>task._id===payload.taskId)) dropTask({taskId:payload.taskId,columnId:target});
     clearDrag();
   };
   const drag={busy:dropping || boardLoading,target:hoverColumn,highlight,clear:clearDrag,drop,
-    begin:payload=>{touchDrag.current=payload;},
-    point:(x,y)=>{if(!touchDrag.current)return;const column=document.elementFromPoint(x,y)?.closest('[data-kanban-column]');highlight(column?.dataset.boardId===activeBoardId ? column.dataset.kanbanColumn : null);},
+    begin:payload=>{clearDrag();touchDrag.current=payload;},
+    point:(x,y)=>{if(!touchDrag.current)return;touchPoint.current={x,y};if(!scrollFrame.current)trackTouch();const column=document.elementFromPoint(x,y)?.closest('[data-kanban-column]');highlight(column?.dataset.boardId===activeBoardId ? column.dataset.kanbanColumn : null);},
     finish:()=>{if(touchDrag.current && dropTarget.current)drop(touchDrag.current,dropTarget.current);else clearDrag();}
   };
 

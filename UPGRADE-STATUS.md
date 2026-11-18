@@ -100,3 +100,15 @@ A controlled two-page PDF was uploaded in the signed-in production workspace. It
 The live check exposed cards shrinking to their question text's width, and redundant details in generated answer text. Cards now use the available width up to 680px regardless of question length. Formula-card instructions explicitly separate the concise answer, LaTeX equation, symbols/units, and conditions. The first generation request now uses the same LaTeX instructions as JSON repair. Existing generated decks are preserved.
 
 Release checks: 20 backend tests, nine frontend interaction/queue checks, frontend lint, and production build passed. Two-account live isolation and touch/pen acceptance remain pending.
+
+## Final acceptance hardening
+
+Editor teardown cancels queued artifact writes and aborts the current save. Late reads/mutations cannot invoke callbacks or initiate follow-up requests after the account workspace unmounts; superseded reads cannot invoke stale success callbacks. A StrictMode interaction test checks that normal saves still start and teardown aborts them.
+
+Touch dragging saves the actual pointer-release position. Cancelled Pinboard and mind-map drags restore their starting positions; map dragging remains undoable. Kanban touch/pen dragging scrolls near the screen edge to reach columns farther down a small screen, with the animation stopped on drop, cancellation, board change, or unmount.
+
+An authenticated HTTP route test uses two independently verified fixture identities to check private note/map/deck listings, rejected cross-account updates/deletions, forged ownership fields, document content/metadata separation, and generation-job reads/retries. These tests exercise the real authentication middleware/routes with controlled auth and persistence fixtures, not the production database. Existing task-movement checks also reject another account's board.
+
+PDF analysis now retains the underlying provider error when all groups fail, and identifies temporary outages in partial-group messages. This distinguishes service failure from unreadable content after bounded retries.
+
+Current release checks: 22 backend tests, 18 frontend checks, render/math regression checks, lint, and production build. Live two-account and scanned/batched PDF acceptance is being recorded separately.

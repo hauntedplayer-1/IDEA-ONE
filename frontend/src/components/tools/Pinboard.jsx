@@ -111,13 +111,20 @@ export default function Pinboard() {
     }}><div style={{ width: Math.max(2400, ...notes.map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 40)) * zoom, height: Math.max(1800, ...notes.map(note => (positions[note._id]?.y ?? note.content.y) + 300)) * zoom, position: 'relative' }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{notes.map((note) => <article key={note._id} inert={Boolean(removing[note._id])} aria-busy={Boolean(removing[note._id])} onPointerDown={() => { const z = Date.now(); setPositions(current => ({ ...current, [note._id]: { ...(current[note._id] || note.content), z } })); save(note, { z }); }} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, width: sizes[note._id]?.width || note.content.width || 210, minHeight: sizes[note._id]?.height || note.content.height || 200, zIndex: layers[note._id] }}>
       <button style={{ touchAction: 'none' }} aria-label="Drag note" onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { x: event.clientX, y: event.clientY, start: positions[note._id] || noteDrafts.current.get(note._id) || note.content };
+        drag.current = { id:note._id, pointerId:event.pointerId, x: event.clientX, y: event.clientY, start: positions[note._id] || noteDrafts.current.get(note._id) || note.content };
         setPositions((current) => ({ ...current, [note._id]: { ...(current[note._id] || note.content), z: Date.now() } }));
       }} onPointerMove={(event) => {
-        if (!drag.current) return;
+        if (drag.current?.id!==note._id || drag.current.pointerId!==event.pointerId) return;
         const start = drag.current;
         setPositions((current) => ({ ...current, [note._id]: { ...current[note._id], x: Math.max(0, start.start.x + (event.clientX - start.x) / zoom), y: Math.max(0, start.start.y + (event.clientY - start.y) / zoom) } }));
-      }} onPointerCancel={() => { drag.current = null; }} onPointerUp={() => { drag.current = null; save(note, { ...positionPatch(note._id) }); }} onKeyDown={(event) => {
+      }} onPointerCancel={() => {
+        const start=drag.current;drag.current=null;
+        if(start?.id===note._id)setPositions(current=>({...current,[note._id]:{...current[note._id],x:start.start.x,y:start.start.y}}));
+      }} onPointerUp={event => {
+        const start=drag.current;if(start?.id!==note._id || start.pointerId!==event.pointerId)return;drag.current=null;
+        const next={...positionPatch(note._id),x:Math.max(0,start.start.x+(event.clientX-start.x)/zoom),y:Math.max(0,start.start.y+(event.clientY-start.y)/zoom)};
+        setPositions(current=>({...current,[note._id]:{...current[note._id],...next}}));save(note,next);
+      }} onKeyDown={(event) => {
         const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
         if (!delta) return; event.preventDefault(); const pos = positions[note._id] || note.content;
         const next = { ...pos, x: Math.max(0, pos.x + delta[0]), y: Math.max(0, pos.y + delta[1]) };

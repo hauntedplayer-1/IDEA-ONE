@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import {createArtifactWriter} from '../src/lib/artifactWriter.mjs';
 const record={_id:'artifact',title:'Map',content:{value:0},revision:1};
 
+test('closing an editor cancels its queued saves before another request starts',async()=>{
+  let release;let calls=0;
+  const write=createArtifactWriter(async(id,patch)=>{calls++;await new Promise(resolve=>{release=resolve;});return {data:{data:{...record,...patch,revision:2}}};});
+  const first=write(record,{content:{value:1}});await Promise.resolve();
+  const queued=write(record,{content:{value:2}});const cancelled=assert.rejects(queued,{name:'AbortError'});
+  write.cancel();release();await first;await cancelled;assert.equal(calls,1);
+});
+
 test('queued edits form a single revision chain and retain later metadata',async()=>{
   const calls=[];
   const write=createArtifactWriter(async(id,patch)=>{calls.push(patch);await Promise.resolve();return {data:{data:{_id:id,...patch,revision:patch.revision+1}}};});
