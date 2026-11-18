@@ -86,3 +86,9 @@ The deployed signed-in workspace was reached. A conversational question about mi
 Model calls now share a bounded retry policy: at most three total attempts, exponential delay with jitter, and an overall 120-second provider-call budget. SDK retries are explicitly disabled for these calls to avoid multiplying attempts. Every actual attempt reserves an application allowance step. Quota/authentication/validation errors are not auto-retried. Exhausted temporary provider errors receive a specific service-busy response.
 
 Five new focused tests cover recovery from 503, the attempt cap, non-retryable errors, allowance enforcement before retries, and shrinking per-attempt timeouts. Existing backend checks remain part of the release gate. A successful post-fix live generation is still required before claiming recovery.
+
+## Post-deployment live acceptance
+
+Render confirmed commit 8682f67 live on November 18, 2026. Retrying the existing failed QA Photosynthesis generation succeeded. Its result link opened the saved map with Photosynthesis at the center and the three requested main branches (Light energy; Water and carbon dioxide; Glucose and oxygen), plus supporting child ideas. After a full browser refresh and reopening Mind Maps, the same map and contents loaded from the account library. This verifies topic-to-map generation, result navigation, and persistence in the deployed signed-in workspace. It does not establish whether that successful request needed an automatic provider retry.
+
+All 20 backend tests passed for this release. Live PDF/formula accuracy, two-account isolation, and touch interaction acceptance remain outstanding; the full upgrade plan is not yet marked complete.
