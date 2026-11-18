@@ -522,3 +522,6 @@ button:focus-visible{box-shadow:0 0 0 2px #9c27b066}button:focus-visible::after{
 @media(prefers-reduced-motion:reduce){:is(.paper-card,.field-label,.date-field,.artifact-menu>div,.calendar-panel)::after,:is(input,textarea,select,.select-trigger){animation:none}}
 .pinboard-surface article textarea{background:transparent;color:#222;border:0!important;animation:none}.pinboard-surface article select{background:rgb(255 255 255 / .65);color:#222}
 .paper-card:has(.select-options){z-index:60;position:relative}
+.calendar-dialog{width:min(390px,calc(100vw - 32px));overflow:visible}.calendar-dialog .calendar-panel{width:100%;max-height:calc(100dvh - 48px);overflow-y:auto;overflow-x:hidden}
+.artifact-menu summary{position:relative;border-radius:8px;padding:8px 12px;background:linear-gradient(#080808,#080808) padding-box,conic-gradient(from var(--edge-angle),#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#3f51b5,#9c27b0,#f44336) border-box;border:1px solid transparent;animation:rainbow-edge 5s linear infinite}.artifact-menu summary:focus-visible{box-shadow:0 0 0 2px #9c27b066}
+@media(prefers-reduced-motion:reduce){.artifact-menu summary{animation:none}}
