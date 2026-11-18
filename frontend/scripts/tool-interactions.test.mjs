@@ -181,3 +181,18 @@ test('timer menu supports keyboard choice and date calendar emits the chosen ISO
  const {default:DateField}=await server.ssrLoadModule('/src/components/tools/DateField.jsx');let date;
  render(React.createElement(DateField,{value:'2026-11-19','aria-label':'Schedule date',onChange:event=>{date=event.target.value;}}));fireEvent.click(screen.getByRole('button',{name:'Open calendar'}));fireEvent.click(screen.getByRole('button',{name:'2026-11-23'}));assert.equal(date,'2026-11-23');assert.equal(screen.queryByRole('group',{name:'Choose date'}),null);
 });
+test('pinboard view pans without scrollbars and saves notes into negative world coordinates',async()=>{
+ const store=storeFor({_id:'note',kind:'pinboard',title:'Note',revision:1,content:{text:'World note',x:40,y:50,z:1,color:'#f6d66b'}});
+ const {container}=render(React.createElement(PinTool));const board=screen.getByRole('generic',{name:'Pinboard canvas'});
+ fireEvent.pointerDown(board,{clientX:20,clientY:30,button:0,pointerId:10});fireEvent.pointerMove(board,{clientX:180,clientY:230,pointerId:10});fireEvent.pointerUp(board,{clientX:200,clientY:250,pointerId:10});
+ assert.match(container.querySelector('.pinboard-world').style.transform,/translate\(180px, 220px\)/);
+ fireEvent.wheel(board,{deltaX:600,deltaY:800});assert.match(container.querySelector('.pinboard-world').style.transform,/translate\(-420px, -580px\)/);
+ const handle=screen.getByRole('button',{name:'Drag note'});fireEvent.pointerDown(handle,{clientX:100,clientY:100,pointerId:11});fireEvent.pointerUp(handle,{clientX:-100,clientY:-100,pointerId:11});
+ await waitFor(()=>assert.equal(store.items[0].content.x,-160));assert.equal(store.items[0].content.y,-150);
+});
+test('calendar top layer supports month navigation and dates at the end of the month',async()=>{
+ const {default:DateField}=await server.ssrLoadModule('/src/components/tools/DateField.jsx');let date;
+ render(React.createElement(DateField,{value:'2026-11-19',onChange:e=>{date=e.target.value;}}));fireEvent.click(screen.getByRole('button',{name:'Open calendar'}));
+ assert.ok(screen.getByRole('dialog',{name:'Calendar'}).hasAttribute('open'));fireEvent.click(screen.getByRole('button',{name:'Next month'}));fireEvent.click(screen.getByRole('button',{name:'2026-12-29'}));assert.equal(date,'2026-12-29');
+ fireEvent.click(screen.getByRole('button',{name:'Open calendar'}));fireEvent.click(screen.getByRole('button',{name:'Previous month'}));fireEvent.click(screen.getByRole('button',{name:'2026-10-28'}));assert.equal(date,'2026-10-28');
+});

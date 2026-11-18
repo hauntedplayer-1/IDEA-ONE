@@ -1,3 +1,4 @@
+import SmoothSelect from './SmoothSelect';
 import usePendingChanges from '../../hooks/usePendingChanges';
 import { confirmLeavingEdits } from '../../lib/pendingChanges';
 import DateField from './DateField';
@@ -7,7 +8,7 @@ import { useApi } from '../../hooks/useApi';
 import { diaryApi } from '../../lib/api';
 import { buildDiaryPayload } from '../../lib/payloads';
 import Icon from '../layout/Icon';
-import { Spinner, ErrorBanner, EmptyState, Field, Input, Textarea, Select, Btn, Card } from './ui';
+import { Spinner, ErrorBanner, EmptyState, Field, Input, Textarea, Btn, Card } from './ui';
 
 const MOODS = { '😊': 'Content', '😐': 'Neutral', '😔': 'Low', '🤩': 'Excited', '😤': 'Frustrated', '😴': 'Tired', '🤒': 'Unwell' };
 const formatDate = (date) => new Date(`${date.slice(0, 10)}T00:00:00`)
@@ -71,9 +72,7 @@ function EditorPane({ date, existing, onSaved }) {
       <div className="journal-fields">
         <Field label="Entry title"><Input value={form.title} onChange={(event) => change('title', event.target.value)} /></Field>
         <Field label="Mood">
-          <Select value={form.mood} onChange={(event) => change('mood', event.target.value)}>
-            {Object.entries(MOODS).map(([emoji, label]) => <option key={emoji} value={emoji}>{emoji} {label}</option>)}
-          </Select>
+          <SmoothSelect label="Mood" value={form.mood} onChange={value=>change('mood',value)} options={Object.entries(MOODS).map(([value,label])=>({value,label}))}/>
         </Field>
       </div>
       <Field label="Tags (comma separated)"><Input value={form.tags} onChange={(event) => change('tags', event.target.value)} /></Field>
@@ -130,7 +129,7 @@ export default function DiaryEditor() {
             return (
               <li key={entry._id}>
                 <button type="button" className="entry-item" aria-current={date === key ? 'date' : undefined} onClick={async () => {if(await confirmLeavingEdits())setDate(key);}}>
-                  <span aria-label={MOODS[entry.mood]}>{entry.mood}</span>
+                  <span className="entry-mood">{MOODS[entry.mood] || 'Neutral'}</span>
                   <span><strong>{entry.title || 'Untitled entry'}</strong><small>{formatDate(key)} · {entry.wordCount} words</small></span>
                 </button>
               </li>

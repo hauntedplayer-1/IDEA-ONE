@@ -503,3 +503,22 @@ button,.interactive-card{position:relative}
 :is(.metric-card,.timer-card,.quick-card)::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--edge-angle),transparent 0deg 235deg,#f44336 245deg,#ff9800 260deg,#ffeb3b 275deg,#4caf50 290deg,#2196f3 305deg,#3f51b5 320deg,#9c27b0 335deg,transparent 350deg);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;opacity:0;transition:opacity .25s}
 :is(.metric-card,.timer-card,.quick-card):hover::after{opacity:1;animation:rainbow-edge 2.8s linear infinite}
 @media(prefers-reduced-motion:reduce){:is(.metric-card,.timer-card,.quick-card):hover::after{animation:none}}
+/* The calendar lives in the browser top layer, clear of all editors and cards. */
+.calendar-dialog{padding:0;border:0;background:transparent;color:var(--ink);max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;border-radius:20px}
+.calendar-dialog::backdrop{background:#0007;backdrop-filter:blur(6px)}
+.calendar-dialog .calendar-panel{position:relative;inset:auto;width:min(360px,calc(100vw - 32px));max-width:none;padding:24px;background:rgb(20 20 20 / .88);backdrop-filter:blur(24px);box-shadow:none}
+.calendar-dialog .calendar-panel header{margin-bottom:20px;min-height:40px;gap:16px}.calendar-dialog .calendar-panel header>button{min-width:40px;min-height:40px}.calendar-dialog .calendar-grid{gap:5px}.calendar-dialog .calendar-grid button{min-height:36px}
+.pinboard-surface{position:relative;overflow:hidden!important;height:70dvh;min-height:400px;overscroll-behavior:contain;isolation:isolate;scrollbar-width:none}.pinboard-surface::-webkit-scrollbar{display:none}.pinboard-world{pointer-events:none}.pinboard-world article{pointer-events:auto}.canvas-hint{font-size:12px;color:#999}.artifact-menu{z-index:15}.artifact-menu>div{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px;min-width:190px;background:#121212ed;backdrop-filter:blur(18px);top:calc(100% + 12px);box-shadow:0 18px 48px #0009}.artifact-menu>div .btn{margin:0;min-height:44px}.entry-mood{font-size:11px;color:#999;min-width:48px}
+/* Use the same moving spectrum for controls, fields, and panel perimeters. */
+:root{--spectrum:conic-gradient(from var(--edge-angle),#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#3f51b5,#9c27b0,#f44336)}
+:is(.paper-card,.field-label,.date-field,.artifact-menu>div,.calendar-panel){position:relative}
+:is(.paper-card,.field-label,.date-field,.artifact-menu>div,.calendar-panel)::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--edge-angle),#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#3f51b5,#9c27b0,#f44336);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;opacity:.18;animation:rainbow-edge 5s linear infinite}
+:is(.paper-card,.field-label,.date-field,.artifact-menu>div,.calendar-panel):is(:hover,:focus-within)::after{opacity:.8}
+.field-label::after{display:none}.field-label:has(>.field){border-radius:10px}.field-label:has(>.field)::after{display:block;top:28px}
+:focus-visible{outline:none!important}.field:focus{border-color:transparent;box-shadow:none}.field,input,textarea,select,.btn,.entry-item,.paper-card,.select-trigger{border-color:transparent!important}
+:is(input,textarea,select,.select-trigger):not([type=range]):not([type=checkbox]){border:1px solid transparent;background:linear-gradient(#080808,#080808) padding-box,conic-gradient(from var(--edge-angle),#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#3f51b5,#9c27b0,#f44336) border-box;animation:rainbow-edge 5s linear infinite}
+:is(input,textarea,select,.select-trigger):focus-visible{border-width:2px;box-shadow:0 0 0 2px #9c27b033}
+button:focus-visible{box-shadow:0 0 0 2px #9c27b066}button:focus-visible::after{opacity:1}
+@media(prefers-reduced-motion:reduce){:is(.paper-card,.field-label,.date-field,.artifact-menu>div,.calendar-panel)::after,:is(input,textarea,select,.select-trigger){animation:none}}
+.pinboard-surface article textarea{background:transparent;color:#222;border:0!important;animation:none}.pinboard-surface article select{background:rgb(255 255 255 / .65);color:#222}
+.paper-card:has(.select-options){z-index:60;position:relative}

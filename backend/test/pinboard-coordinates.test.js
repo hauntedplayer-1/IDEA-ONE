@@ -1,0 +1,2 @@
+const test=require('node:test');const assert=require('node:assert/strict');const Artifact=require('../models/StudyArtifact');
+test('pinboard coordinates support all quadrants and reject non-finite values',()=>{for(const [x,y] of [[-500,-300],[2000000,-4000000],[0,0]])assert.equal(Artifact.validateContent('pinboard',{text:'Note',x,y}),true);for(const x of [Infinity,NaN,Number.MAX_VALUE])assert.equal(Artifact.validateContent('pinboard',{text:'Note',x,y:0}),false);});

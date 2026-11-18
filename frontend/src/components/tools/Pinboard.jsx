@@ -10,7 +10,7 @@ export default function Pinboard() {
   const drag = useRef(null);
   const pan = useRef(null);
   const skipPlacement = useRef(false);
-  const [panMode, setPanMode] = useState(false);
+  const [camera, setCamera] = useState({x:0,y:0});
   const timers = useRef(new Map());
   const [newText, setNewText] = useState('');
   const [composing, setComposing] = useState(false);
@@ -67,17 +67,27 @@ export default function Pinboard() {
   };
   const notes=[...(data || []),...Object.values(dirtyNotes).filter(note=>!data?.some(item=>item._id===note._id))];
   const layers=Object.fromEntries([...notes].sort((a,b)=>(positions[a._id]?.z ?? a.content.z ?? 0)-(positions[b._id]?.z ?? b.content.z ?? 0)).map((note,index)=>[note._id,index+1]));
+  useEffect(()=>{
+    const el=viewport.current;if(!el)return;
+    const wheel=event=>{event.preventDefault();const scale=event.deltaMode===1?16:event.deltaMode===2?el.clientHeight:1;
+      if(event.ctrlKey){const rect=el.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;const next=Math.min(1.5,Math.max(.1,zoom*Math.exp(-event.deltaY*.01)));setCamera(pos=>({x:x-(x-pos.x)*next/zoom,y:y-(y-pos.y)*next/zoom}));setZoom(next);}
+      else setCamera(pos=>({x:pos.x-event.deltaX*scale,y:pos.y-event.deltaY*scale}));};
+    el.addEventListener('wheel',wheel,{passive:false});return()=>el.removeEventListener('wheel',wheel);
+  },[loading,zoom]);
   if (loading && !data) return <p>Loading pinboard…</p>;
   return <section className="pinboard">
-    <header><h2>Pinboard</h2><button className="btn btn-ghost" aria-pressed={panMode} onClick={()=>setPanMode(!panMode)}>{panMode ? 'Pan mode on' : 'Pan board'}</button><button className="btn btn-ghost" onClick={() => {
-      const right = Math.max(500, ...notes.map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 30));
-      const bottom = Math.max(400, ...notes.map(note => (positions[note._id]?.y ?? note.content.y) + (sizes[note._id]?.height || note.content.height || 200) + 40));
-      setZoom(Math.min(1.5, Math.max(0.1, Math.min(viewport.current.clientWidth / right, viewport.current.clientHeight / bottom)))); viewport.current.scrollTo(0, 0);
-    }}>Fit notes</button><label>Zoom <input type="range" min="0.1" max="1.5" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label><button className="btn btn-primary" disabled={saving} onClick={() => { setComposing(true); setPlacing(false); }}>Add note</button></header>
+    <header><h2>Pinboard</h2><span className="canvas-hint">Drag empty space or use two fingers to pan</span><button className="btn btn-ghost" onClick={() => {
+      const left=Math.min(0,...notes.map(note=>positions[note._id]?.x??note.content.x));
+      const top=Math.min(0,...notes.map(note=>positions[note._id]?.y??note.content.y));
+      const right=Math.max(left+500,...notes.map(note=>(positions[note._id]?.x??note.content.x)+(sizes[note._id]?.width||note.content.width||210)));
+      const bottom=Math.max(top+400,...notes.map(note=>(positions[note._id]?.y??note.content.y)+(sizes[note._id]?.height||note.content.height||200)));
+      const next=Math.min(1.5,Math.max(.1,Math.min((viewport.current.clientWidth-60)/(right-left),(viewport.current.clientHeight-60)/(bottom-top))));
+      setZoom(next);setCamera({x:30-left*next,y:30-top*next});
+    }}>Fit notes</button><label>Zoom <input type="range" min="0.1" max="1.5" step="0.1" value={zoom} onChange={event=>setZoom(Number(event.target.value))}/></label><button className="btn btn-primary" disabled={saving} onClick={()=>{setComposing(true);setPlacing(false);}}>Add note</button></header>
     {composing && <form className="paper-card note-composer" onSubmit={event => { event.preventDefault(); setPlacing(true); }}>
       <label>New note<textarea autoFocus value={newText} maxLength={10000} onChange={event => setNewText(event.target.value)} /></label>
       <button className="btn btn-primary" disabled={!newText.trim() || saving} type="submit">Choose position</button>
-      <button className="btn btn-ghost" disabled={!newText.trim() || saving} type="button" onClick={() => add((viewport.current.scrollLeft + 35) / zoom, (viewport.current.scrollTop + 35) / zoom)}>Pin in view</button>
+      <button className="btn btn-ghost" disabled={!newText.trim() || saving} type="button" onClick={() => add((35-camera.x)/zoom, (35-camera.y)/zoom)}>Pin in view</button>
       <button className="btn btn-ghost" type="button" onClick={() => { setComposing(false); setPlacing(false); }}>Cancel</button>
       {placing && <p role="status">Click an empty spot on the board to pin your note.</p>}
     </form>}
@@ -89,26 +99,27 @@ export default function Pinboard() {
       try{writeArtifact.reset(saved);noteDrafts.current.set(saved._id,saved.content);setPositions(current=>({...current,[saved._id]:{x:saved.content.x,y:saved.content.y,z:saved.content.z}}));setSizes(current=>({...current,[saved._id]:{width:saved.content.width || 210,height:saved.content.height || 200}}));setDirtyNotes(current=>{const copy={...current};delete copy[saved._id];return copy;});setReloads(current=>({...current,[saved._id]:(current[saved._id] || 0)+1}));setFailedNote(null);setSaveError('');setStatus('Loaded saved version');setRefresh(v=>v+1);}catch(err){setSaveError(err.message);}
     }} />}
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
-    <div ref={viewport} className="pinboard-surface" style={{touchAction:panMode?'none':'auto',cursor:placing?'crosshair':panMode?'grab':'auto'}}
+    <div ref={viewport} className="pinboard-surface" tabIndex={0} aria-label="Pinboard canvas" style={{touchAction:'none',cursor:placing?'crosshair':'grab',backgroundPosition:`${camera.x}px ${camera.y}px`,backgroundSize:`${20*zoom}px ${20*zoom}px`}}
+      onKeyDown={event=>{if(event.target!==event.currentTarget)return;const delta={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[event.key];if(delta){event.preventDefault();setCamera(pos=>({x:pos.x+delta[0],y:pos.y+delta[1]}));}}}
       onPointerDown={event=>{
-        if(!panMode || event.button!==0 || event.target.closest('article')) return;
+        if(placing || event.button!==0 || event.target.closest('article')) return;
         skipPlacement.current=false;event.currentTarget.setPointerCapture(event.pointerId);
-        pan.current={x:event.clientX,y:event.clientY,left:event.currentTarget.scrollLeft,top:event.currentTarget.scrollTop,moved:false};
+        pan.current={x:event.clientX,y:event.clientY,left:camera.x,top:camera.y,pointerId:event.pointerId,moved:false};
       }}
       onPointerMove={event=>{
-        const start=pan.current;if(!start)return;
+        const start=pan.current;if(!start || start.pointerId!==event.pointerId)return;
         const dx=event.clientX-start.x;const dy=event.clientY-start.y;
         if(Math.abs(dx)+Math.abs(dy)>5)start.moved=true;
-        event.currentTarget.scrollLeft=start.left-dx;event.currentTarget.scrollTop=start.top-dy;
+        setCamera({x:start.left+dx,y:start.top+dy});
       }}
-      onPointerUp={()=>{if(pan.current)skipPlacement.current=pan.current.moved;pan.current=null;}}
-      onPointerCancel={()=>{pan.current=null;skipPlacement.current=true;}}
+      onPointerUp={event=>{const start=pan.current;if(start && start.pointerId===event.pointerId){setCamera({x:start.left+event.clientX-start.x,y:start.top+event.clientY-start.y});skipPlacement.current=start.moved;}pan.current=null;}}
+      onPointerCancel={()=>{const start=pan.current;if(start)setCamera({x:start.left,y:start.top});pan.current=null;skipPlacement.current=true;}}
       onClick={event => {
       if(skipPlacement.current){skipPlacement.current=false;return;}
       if (!placing || saving || event.target.closest('article')) return;
       const rect = event.currentTarget.getBoundingClientRect();
-      add(Math.max(0, (event.clientX - rect.left + event.currentTarget.scrollLeft) / zoom), Math.max(0, (event.clientY - rect.top + event.currentTarget.scrollTop) / zoom));
-    }}><div style={{ width: Math.max(2400, ...notes.map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 40)) * zoom, height: Math.max(1800, ...notes.map(note => (positions[note._id]?.y ?? note.content.y) + 300)) * zoom, position: 'relative' }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{notes.map((note) => <article key={note._id} inert={Boolean(removing[note._id])} aria-busy={Boolean(removing[note._id])} onPointerDown={() => { const z = Date.now(); setPositions(current => ({ ...current, [note._id]: { ...(current[note._id] || note.content), z } })); save(note, { z }); }} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, width: sizes[note._id]?.width || note.content.width || 210, minHeight: sizes[note._id]?.height || note.content.height || 200, zIndex: layers[note._id] }}>
+      add((event.clientX-rect.left-camera.x)/zoom,(event.clientY-rect.top-camera.y)/zoom);
+    }}><div className="pinboard-world" style={{transform:`translate(${camera.x}px, ${camera.y}px) scale(${zoom})`,transformOrigin:'0 0',position:'absolute',inset:0}} >{notes.map((note) => <article key={note._id} inert={Boolean(removing[note._id])} aria-busy={Boolean(removing[note._id])} onPointerDown={() => { const z = Date.now(); setPositions(current => ({ ...current, [note._id]: { ...(current[note._id] || note.content), z } })); save(note, { z }); }} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, width: sizes[note._id]?.width || note.content.width || 210, minHeight: sizes[note._id]?.height || note.content.height || 200, zIndex: layers[note._id] }}>
       <button style={{ touchAction: 'none' }} aria-label="Drag note" onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = { id:note._id, pointerId:event.pointerId, x: event.clientX, y: event.clientY, start: positions[note._id] || noteDrafts.current.get(note._id) || note.content };
@@ -116,18 +127,18 @@ export default function Pinboard() {
       }} onPointerMove={(event) => {
         if (drag.current?.id!==note._id || drag.current.pointerId!==event.pointerId) return;
         const start = drag.current;
-        setPositions((current) => ({ ...current, [note._id]: { ...current[note._id], x: Math.max(0, start.start.x + (event.clientX - start.x) / zoom), y: Math.max(0, start.start.y + (event.clientY - start.y) / zoom) } }));
+        setPositions((current) => ({ ...current, [note._id]: { ...current[note._id], x: start.start.x + (event.clientX - start.x) / zoom, y: start.start.y + (event.clientY - start.y) / zoom } }));
       }} onPointerCancel={() => {
         const start=drag.current;drag.current=null;
         if(start?.id===note._id)setPositions(current=>({...current,[note._id]:{...current[note._id],x:start.start.x,y:start.start.y}}));
       }} onPointerUp={event => {
         const start=drag.current;if(start?.id!==note._id || start.pointerId!==event.pointerId)return;drag.current=null;
-        const next={...positionPatch(note._id),x:Math.max(0,start.start.x+(event.clientX-start.x)/zoom),y:Math.max(0,start.start.y+(event.clientY-start.y)/zoom)};
+        const next={...positionPatch(note._id),x:start.start.x+(event.clientX-start.x)/zoom,y:start.start.y+(event.clientY-start.y)/zoom};
         setPositions(current=>({...current,[note._id]:{...current[note._id],...next}}));save(note,next);
       }} onKeyDown={(event) => {
         const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
         if (!delta) return; event.preventDefault(); const pos = positions[note._id] || note.content;
-        const next = { ...pos, x: Math.max(0, pos.x + delta[0]), y: Math.max(0, pos.y + delta[1]) };
+        const next = { ...pos, x: pos.x + delta[0], y: pos.y + delta[1] };
         setPositions((current) => ({ ...current, [note._id]: next })); save(note, { x: next.x, y: next.y, z: next.z });
       }}>●</button>
       <button aria-label="Remove note" onClick={() => remove(note._id)}>×</button>
@@ -142,6 +153,6 @@ export default function Pinboard() {
       <label className="note-size">Size <select aria-label="Note size" value={sizes[note._id]?.width || note.content.width || 210} onChange={event => {
         const width = Number(event.target.value); const size = { width, height: width === 210 ? 200 : 270 }; setSizes(current => ({ ...current, [note._id]: size })); save(note, size);
       }}><option value="210">Small</option><option value="300">Large</option></select></label>
-    </article>)}</div></div></div>
+    </article>)}</div></div>
   </section>;
 }

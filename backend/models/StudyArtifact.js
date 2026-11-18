@@ -16,7 +16,7 @@ studyArtifactSchema.index({ userId: 1, requestId: 1 }, {
 });
 function validateContent(kind, content) {
   if (!content || typeof content !== "object" || Array.isArray(content) || JSON.stringify(content).length > 250000) return false;
-  if (kind === "pinboard") return typeof content.text === "string" && content.text.length <= 10000 && [content.x, content.y].every(n => Number.isFinite(n) && n >= 0 && n <= 100000);
+  if (kind === "pinboard") return typeof content.text === "string" && content.text.length <= 10000 && [content.x, content.y].every(n => Number.isFinite(n) && Math.abs(n) <= Number.MAX_SAFE_INTEGER);
   if (kind === "flashcard-deck") return Array.isArray(content.cards) && content.cards.length <= 200 && content.cards.every(card => typeof card.id === "string" && typeof card.front === "string" && typeof card.back === "string");
   if (kind === "mind-map") {
     const nodes = content.nodes;
