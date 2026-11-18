@@ -219,3 +219,11 @@ test('mind-map canvas pans with drift and wheel input without moving saved nodes
  for(let time=0;time<800&&frames.size;time+=16){const queue=[...frames.values()];frames.clear();await act(async()=>queue.forEach(fn=>fn(time)));}assert.notEqual(world.style.transform,initial);assert.equal(frames.size,0);
  const before=world.style.transform;fireEvent.wheel(board,{deltaX:60,deltaY:50});assert.notEqual(world.style.transform,before);assert.equal(store.items[0].content.nodes[0].x,60);assert.equal(store.items[0].revision,1);cleanup();}finally{globalThis.requestAnimationFrame=oldRequest;globalThis.cancelAnimationFrame=oldCancel;}
 });
+test('mind-map touchpad pinch zooms around the pointer and preserves saved geometry',async()=>{
+ const store=storeFor({_id:'map',kind:'mind-map',title:'Map',revision:1,content:{nodes:[{id:'root',text:'Topic',parent:null,x:60,y:60}]}});
+ const {container}=render(React.createElement(MapTool));const board=screen.getByLabelText('Mind map editor');board.getBoundingClientRect=()=>({left:0,top:0,width:800,height:600});
+ fireEvent.wheel(board,{ctrlKey:true,deltaY:Math.log(2)*100,clientX:200,clientY:150});
+ const zoom=screen.getByRole('slider');assert.ok(Math.abs(Number(zoom.value)-.5)<.001);assert.match(container.querySelector('[data-map-background]').style.transform,/translate\(100px,\s*75px\)/);
+ fireEvent.wheel(board,{ctrlKey:true,deltaY:-Math.log(2)*100,clientX:200,clientY:150});assert.ok(Math.abs(Number(zoom.value)-1)<.001);assert.match(container.querySelector('[data-map-background]').style.transform,/translate\(0px(?:,\s*0px)?\)/);
+ assert.equal(store.items[0].revision,1);assert.equal(store.items[0].content.nodes[0].x,60);
+});

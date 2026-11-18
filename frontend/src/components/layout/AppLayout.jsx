@@ -68,7 +68,7 @@ export default function AppLayout() {
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
         <Sidebar activeId={activeId} onNavigate={navigate} onClose={() => mobileMenu.current.close()} />
       </dialog>
-      <div className="app-main">
+      <div className="app-main" data-section={activeId}>
         <header className="topbar">
           <div className="topbar-title">
             <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation"

@@ -559,3 +559,7 @@ html,body,body *{-webkit-user-select:none;user-select:none}
 @media(pointer:fine){html,body,body *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3.5' fill='%23eee' stroke='%23111' stroke-width='1'/%3E%3C/svg%3E") 8 8,default!important}}
 @media(prefers-reduced-motion:reduce){.info-links a::after{transition:none}}
 .journal-editor input:hover:not(:disabled),.journal-editor textarea:hover:not(:disabled){background-image:none!important;background-color:transparent!important;border-color:#333!important;animation:none!important}
+/* Quiet tool pages: preserve only the shell's top and navigation separators. */
+.app-main:is([data-section="pdf-space"],[data-section="flashcards"],[data-section="diary"]) .workspace *{border-color:transparent!important}
+.app-main:is([data-section="pdf-space"],[data-section="flashcards"],[data-section="diary"]) .workspace hr{border:0;background:none}
+.unified-menu:is([data-section="pdf-space"],[data-section="flashcards"],[data-section="diary"]){border-color:transparent!important}

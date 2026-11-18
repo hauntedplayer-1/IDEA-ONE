@@ -93,7 +93,9 @@ export default function MindMaps({ artifactId } = {}) {
     change(nodes.filter(node => node.id !== chosen.id && !isDescendant(nodes, node.id, chosen.id))); setNodeId(null);
   };
 
-  useEffect(()=>{const el=viewport.current;if(!el)return;const wheel=event=>{event.preventDefault();stopDrift();const scale=event.deltaMode===1?16:event.deltaMode===2?el.clientHeight:1;setCamera(pos=>({x:pos.x-event.deltaX*scale,y:pos.y-event.deltaY*scale}));};el.addEventListener('wheel',wheel,{passive:false});return()=>el.removeEventListener('wheel',wheel);},[active?._id]);
+  useEffect(()=>{const el=viewport.current;if(!el)return;const wheel=event=>{event.preventDefault();stopDrift();const scale=event.deltaMode===1?16:event.deltaMode===2?el.clientHeight:1;
+    if(event.ctrlKey){const rect=el.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;const next=Math.min(1.5,Math.max(.1,zoom*Math.exp(-event.deltaY*.01)));setCamera(pos=>({x:x-(x-pos.x)*next/zoom,y:y-(y-pos.y)*next/zoom}));setZoom(next);}
+    else setCamera(pos=>({x:pos.x-event.deltaX*scale,y:pos.y-event.deltaY*scale}));};el.addEventListener('wheel',wheel,{passive:false});return()=>el.removeEventListener('wheel',wheel);},[active?._id,zoom]);
   if (loading && !maps) return <p>Loading maps…</p>;
   return <section className="tool-stack map-workspace">
     {naming && <ArtifactNameForm key={naming} label={naming==='create'?'Name your mind map':'Rename mind map'} initialValue={naming==='rename'?active.title:''} onCancel={()=>setNaming(null)} onSave={async title=>{
