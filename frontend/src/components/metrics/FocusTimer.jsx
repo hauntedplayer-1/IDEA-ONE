@@ -1,3 +1,5 @@
+import NumberFlow from '@number-flow/react';
+import { useReducedMotion } from 'motion/react';
 import Icon from '../layout/Icon';
 import { PRESETS } from './useFocusTimer';
 
@@ -9,6 +11,7 @@ function formatTime(totalSeconds) {
 
 export default function FocusTimer({ timer }) {
   const { presetKey, phase, secondsLeft, running, completedPhase, progress, reset, toggle } = timer;
+  const reduced=useReducedMotion();
   const phaseLabel = phase === 'work' ? 'Focus' : 'Break';
 
   return (
@@ -35,7 +38,7 @@ export default function FocusTimer({ timer }) {
           )}
         </svg>
         <div>
-          <p className="timer-digits" role="timer" aria-label={`${phaseLabel} time remaining`}>{formatTime(secondsLeft)}</p>
+          <p className="timer-digits" role="timer" aria-label={`${phaseLabel} time remaining`}>{reduced ? formatTime(secondsLeft) : <><NumberFlow value={Math.floor(secondsLeft/60)} format={{minimumIntegerDigits:2}}/>:<NumberFlow value={secondsLeft%60} format={{minimumIntegerDigits:2}}/></>}</p>
           <p className="eyebrow timer-phase"><span />{phaseLabel}{running ? ' in progress' : ' session'}</p>
         </div>
       </div>

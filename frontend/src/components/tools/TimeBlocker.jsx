@@ -1,3 +1,4 @@
+import Checkbox from './Checkbox';
 import { useRef, useState } from 'react';
 import { useApi, useMutation } from '../../hooks/useApi';
 import { timeblockApi } from '../../lib/api';
@@ -62,8 +63,8 @@ function BlockCard({ block, onDelete, onToggle, onEdit, busy }) {
         </div>
         <div className="flex shrink-0 gap-1">
           <button type="button" className="small-action" disabled={busy} aria-label={`Edit ${block.title}`} onClick={onEdit}>Edit</button>
-          <button type="button" className="small-action" disabled={busy} aria-pressed={block.completed}
-            aria-label={`Mark ${block.title} ${block.completed ? 'incomplete' : 'complete'}`} onClick={onToggle}><Icon name="check" size={16} /></button>
+          <Checkbox disabled={busy} checked={Boolean(block.completed)}
+            aria-label={`Mark ${block.title} ${block.completed ? 'incomplete' : 'complete'}`} onChange={onToggle} />
           <button type="button" className="small-action danger-action" disabled={busy}
             aria-label={`Delete ${block.title}`} onClick={onDelete}><Icon name="close" size={16} /></button>
         </div>

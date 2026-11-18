@@ -1,3 +1,4 @@
+import Checkbox from './Checkbox';
 import { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
@@ -80,7 +81,7 @@ export default function Flashcards({ artifactId } = {}) {
             ['front', 'Question'], ['back', 'Answer'], ['formula', 'Formula (LaTeX)'], ['symbols', 'Symbols and units'], ['conditions', 'Conditions of use'],
           ].map(([field, label]) => <label key={field}>{label}<textarea aria-label={label} value={card[field] || ''} onChange={event => editField(field, event.target.value)} onBlur={saveCard} /></label>)}
           <label>Source page<input type="number" min="1" value={card.page || ''} onChange={event => editField('page', event.target.value ? Number(event.target.value) : null)} onBlur={saveCard} /></label>
-          <label><input type="checkbox" checked={Boolean(card.uncertain)} onChange={event => { const cards = draftCards.map((item, i) => i === index ? { ...item, uncertain: event.target.checked } : item); setDraftCards(cards); update(cards); }} /> Needs source review</label>
+          <label><Checkbox checked={Boolean(card.uncertain)} onChange={event => { const cards = draftCards.map((item, i) => i === index ? { ...item, uncertain: event.target.checked } : item); setDraftCards(cards); update(cards); }} /> Needs source review</label>
           <MathFormula value={card.formula} />
         </div> : <>
           <p>{showAnswer ? card.back : card.front}</p>

@@ -1,9 +1,11 @@
+import SmoothTextarea from './SmoothTextarea';
+import Checkbox from './Checkbox';
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { aiApi, documentApi } from '../../lib/api';
 import { useApi } from '../../hooks/useApi';
 import Icon from '../layout/Icon';
-import { Btn, Card, Field, Textarea } from './ui';
+import { Btn, Card, Field } from './ui';
 
 const MAX_FILE_MB = 15;
 const FILE_TYPES = {
@@ -218,13 +220,13 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
         </div>
         {documentFile?.data && (
           <label className="attachment-control">
-            <input type="checkbox" checked={attachedId === documentFile.id}
+            <Checkbox checked={attachedId === documentFile.id}
               onChange={(event) => setAttachedId(event.target.checked ? documentFile.id : null)} />
             Attach document to next message
           </label>
         )}
         <Field label="Message to Aria">
-          <Textarea rows={2} value={input} onChange={(event) => setInput(event.target.value)}
+          <SmoothTextarea rows={2} value={input} onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();

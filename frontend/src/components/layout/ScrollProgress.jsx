@@ -1,0 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
+// Adapted from supplied Skiper89: native scrolling with container-aware progress.
+export default function ScrollProgress(){
+ const [state,setState]=useState({percent:0,overflow:false});const bounds=useRef(null);
+ useEffect(()=>{let target=document.scrollingElement;const update=()=>{const root=target===document.scrollingElement;const height=root?innerHeight:target.clientHeight;const max=target.scrollHeight-height;setState({percent:max>0?Math.round(Math.min(1,Math.max(0,target.scrollTop/max))*100):0,overflow:max>1});};const scroll=e=>{const candidate=e.target===document?document.scrollingElement:e.target;if(!(candidate instanceof Element)||candidate.closest('.mindmap-canvas,.pinboard-canvas')||candidate.tagName==='TEXTAREA')return;target=candidate;update();};document.addEventListener('scroll',scroll,true);window.addEventListener('resize',update);const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(update):null;observer?.observe(document.body);update();return()=>{document.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);observer?.disconnect();};},[]);
+ return <div ref={bounds} className="progress-bounds">{state.overflow&&<motion.div drag dragConstraints={bounds} dragMomentum={false} className="scroll-progress" tabIndex={0} role="meter" aria-label="Scroll progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state.percent}><span><NumberFlow value={state.percent} suffix="%"/></span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="18" pathLength="100" strokeDasharray="100" strokeDashoffset={100-state.percent}/></svg></motion.div>}</div>;
+}
