@@ -6,7 +6,7 @@ const ProductivityContext = createContext(null);
 
 function mergeMetrics(base, patch) {
   const next = { ...base, ...patch };
-  next.totalCompleted = (next.kanbanCompleted ?? 0) + (next.eisenhowerCompleted ?? 0);
+  next.totalCompleted = next.kanbanCompleted ?? 0;
   return next;
 }
 
@@ -26,7 +26,6 @@ export function ProductivityProvider({ children, userId }) {
       focusMinutes: data.focusMinutes ?? prev.focusMinutes,
       sessionsCount: data.sessionsCount ?? prev.sessionsCount,
       kanbanCompleted: data.kanbanCompleted ?? prev.kanbanCompleted,
-      eisenhowerCompleted: data.eisenhowerCompleted ?? prev.eisenhowerCompleted,
       tasksCreated: data.tasksCreated ?? prev.tasksCreated,
       diaryWordCount: data.diaryWordCount ?? prev.diaryWordCount,
       streakDays: data.streakDays ?? prev.streakDays,

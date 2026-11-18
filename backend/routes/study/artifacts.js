@@ -25,6 +25,9 @@ router.post("/", async (req, res, next) => {
 router.patch("/:id", async (req, res, next) => {
   try {
     const { title, content, revision } = req.body;
+    const existing = await StudyArtifact.findOne({ _id: req.params.id, userId: req.user.uid });
+    if (!existing) return res.status(404).json({ success: false, message: "Item not found" });
+    if (!Number.isInteger(revision) || !StudyArtifact.validateContent(existing.kind, content)) return res.status(400).json({ success: false, message: "Invalid study material or revision." });
     const item = await StudyArtifact.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.uid, revision },
       { $set: { title: String(title || "").trim(), content }, $inc: { revision: 1 } },

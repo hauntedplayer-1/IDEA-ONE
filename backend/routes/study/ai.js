@@ -1,6 +1,6 @@
 const express       = require("express");
 const router        = express.Router();
-const { chat, quickAction } = require("../../controllers/aiController");
+const { chat, quickAction, generateArtifact } = require("../../controllers/aiController");
 
 // ─── Rate-limit guard (simple in-memory, per-IP) ─────────────
 // Prevents runaway loops from hammering the Gemini API during dev.
@@ -35,6 +35,7 @@ router.post("/chat", devRateLimit, chat);
 // POST /api/study/ai/quick
 // Body: { action, context, fileData? }
 router.post("/quick", devRateLimit, quickAction);
+router.post("/generate", devRateLimit, generateArtifact);
 
 // GET /api/study/ai/status
 // Returns whether the API key is configured (does NOT expose the key)

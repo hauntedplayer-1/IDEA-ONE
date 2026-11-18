@@ -9,9 +9,8 @@ const mongoose = require("mongoose");
  * focusMinutes      — accumulated Pomodoro / focus timer minutes
  * sessionsCount     — number of completed focus sessions today
  * kanbanCompleted   — snapshot of done-column task count at last sync
- * eisenhowerCompleted — snapshot of completed Eisenhower tasks at last sync
  * diaryWordCount    — total words written across all diary entries today
- * tasksCreated      — total new tasks created (Kanban + Eisenhower)
+ * tasksCreated      — total new Kanban tasks at last sync
  * streakDays        — computed consecutive active-day streak at sync time
  */
 const metricsSchema = new mongoose.Schema(
@@ -28,7 +27,6 @@ const metricsSchema = new mongoose.Schema(
 
     // ─ Task Completion Snapshots ────────────────────────────────
     kanbanCompleted:      { type: Number, default: 0, min: 0 },
-    eisenhowerCompleted:  { type: Number, default: 0, min: 0 },
     tasksCreated:         { type: Number, default: 0, min: 0 },
 
     // ─ Diary ───────────────────────────────────────────────────
@@ -47,7 +45,7 @@ metricsSchema.index({ date: -1 });
 
 // ─── Virtual: total completed tasks ──────────────────────────
 metricsSchema.virtual("totalCompleted").get(function () {
-  return this.kanbanCompleted + this.eisenhowerCompleted;
+  return this.kanbanCompleted;
 });
 
 metricsSchema.set("toJSON", { virtuals: true });

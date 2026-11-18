@@ -15,6 +15,9 @@ function TaskCard({ task, columnId, board, onUpdated }) {
   const { mutate: move, loading: moving, error: moveError } = useMutation(
     (newColumnId) => kanbanApi.updateTask(board._id, task._id, { newColumnId }), { onSuccess: onUpdated }
   );
+  const { mutate: changePriority, loading: changingPriority, error: priorityError } = useMutation(
+    (priority) => kanbanApi.updateTask(board._id, task._id, { priority }), { onSuccess: onUpdated }
+  );
   const destinations = board.columns.filter(({ id }) => id !== columnId);
 
   return (
@@ -27,6 +30,10 @@ function TaskCard({ task, columnId, board, onUpdated }) {
       {task.description && <p>{task.description}</p>}
       <div className="task-controls">
         <span className={`pill tone-${TONES[task.priority] ?? 'coffee'}`}>{task.priority} priority</span>
+        <Select aria-label={`Change ${task.title} priority`} value={task.priority || 'medium'} disabled={changingPriority}
+          onChange={(event) => changePriority(event.target.value)}>
+          <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+        </Select>
         {destinations.length > 0 && (
           <Select aria-label={`Move ${task.title} to another column`} value="" disabled={moving || deleting}
             onChange={(event) => { if (event.target.value) move(event.target.value); }}>
@@ -35,7 +42,7 @@ function TaskCard({ task, columnId, board, onUpdated }) {
           </Select>
         )}
       </div>
-      {(deleteError || moveError) && <p className="error-text" role="alert">{deleteError || moveError}</p>}
+      {(deleteError || moveError || priorityError) && <p className="error-text" role="alert">{deleteError || moveError || priorityError}</p>}
     </article>
   );
 }
@@ -98,6 +105,7 @@ function Column({ column, board, onUpdated }) {
 export default function KanbanBoard() {
   const [activeBoardId, setActiveBoardId] = useState('');
   const [newBoardTitle, setNewBoardTitle] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('all');
   const titleInput = useRef(null);
   const { refreshTaskCounts } = useProductivity();
   const { data: boards, loading, error, refetch: refetchBoards } = useApi(kanbanApi.getBoards);
@@ -123,6 +131,9 @@ export default function KanbanBoard() {
     <div className="tool-stack">
       <Card className="tool-toolbar">
         <div className="toolbar-fields">
+          <Field label="Priority filter"><Select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}>
+            <option value="all">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+          </Select></Field>
           {(boards?.length > 0 || activeBoardId) && (
             <Field label="Board">
               <Select value={activeBoardId} onChange={(event) => setActiveBoardId(event.target.value)}>
@@ -151,7 +162,7 @@ export default function KanbanBoard() {
       {activeBoardId && !boardError && activeBoard?._id !== activeBoardId && <Spinner />}
       {activeBoardId && !boardError && activeBoard?._id === activeBoardId && (
         <div className="board-grid" aria-busy={boardLoading}>
-          {activeBoard.columns.map((column) => <Column key={`${activeBoardId}-${column.id}`} column={column} board={activeBoard} onUpdated={handleTaskChange} />)}
+          {activeBoard.columns.map((column) => <Column key={`${activeBoardId}-${column.id}`} column={{ ...column, tasks: priorityFilter === 'all' ? column.tasks : column.tasks.filter((task) => task.priority === priorityFilter) }} board={activeBoard} onUpdated={handleTaskChange} />)}
         </div>
       )}
     </div>

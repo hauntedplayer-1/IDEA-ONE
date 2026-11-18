@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
 
 export default function Pinboard() {
+  const drag = useRef(null);
+  const [zoom, setZoom] = useState(1);
+  const [positions, setPositions] = useState({});
   const [refresh, setRefresh] = useState(0);
   const { data, loading, error, refetch } = useApi(() => artifactApi.list('pinboard'), [refresh]);
   const [saving, setSaving] = useState(false);
@@ -17,20 +20,36 @@ export default function Pinboard() {
   };
   const add = async () => {
     setSaving(true);
-    try { await artifactApi.create({ kind: 'pinboard', title: 'Note', content: { text: '', x: 35, y: 35, color: '#f6d66b' } }); setRefresh((v) => v + 1); }
+    const text = window.prompt('Write your note');
+    if (text == null) { setSaving(false); return; }
+    try { await artifactApi.create({ kind: 'pinboard', title: 'Note', content: { text, x: 35, y: 35, color: '#f6d66b', z: Date.now() } }); setRefresh((v) => v + 1); }
     catch (err) { setSaveError(err.message); } finally { setSaving(false); }
   };
   const remove = async (id) => { try { await artifactApi.remove(id); refetch(); } catch (err) { setSaveError(err.message); } };
   if (loading && !data) return <p>Loading pinboard…</p>;
   return <section className="pinboard">
-    <header><h2>Pinboard</h2><button className="btn btn-primary" disabled={saving} onClick={add}>Add note</button></header>
+    <header><h2>Pinboard</h2><label>Zoom <input type="range" min="0.3" max="1.5" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label><button className="btn btn-primary" disabled={saving} onClick={add}>Add note</button></header>
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
-    <div className="pinboard-surface">{data?.map((note) => <article key={note._id} style={{ left: note.content.x, top: note.content.y, background: note.content.color }} draggable onDragEnd={async (event) => {
-      const rect = event.currentTarget.parentElement.getBoundingClientRect();
-      await save(note, { ...note.content, x: Math.max(0, event.clientX - rect.left), y: Math.max(0, event.clientY - rect.top) });
-    }}>
-      <textarea aria-label="Note" defaultValue={note.content.text} onBlur={(event) => save(note, { ...note.content, text: event.target.value })} />
+    <div className="pinboard-surface"><div style={{ width: 2400 * zoom, height: 1800 * zoom, position: 'relative' }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{data?.map((note) => <article key={note._id} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, zIndex: positions[note._id]?.z ?? note.content.z ?? 1 }}>
+      <button style={{ touchAction: 'none' }} aria-label="Drag note" onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { x: event.clientX, y: event.clientY, start: positions[note._id] || note.content };
+        setPositions((current) => ({ ...current, [note._id]: { ...(current[note._id] || note.content), z: Date.now() } }));
+      }} onPointerMove={(event) => {
+        if (!drag.current) return;
+        const start = drag.current;
+        setPositions((current) => ({ ...current, [note._id]: { ...current[note._id], x: Math.max(0, start.start.x + (event.clientX - start.x) / zoom), y: Math.max(0, start.start.y + (event.clientY - start.y) / zoom) } }));
+      }} onPointerUp={() => { drag.current = null; save(note, { ...note.content, ...positions[note._id] }); }} onKeyDown={(event) => {
+        const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
+        if (!delta) return; event.preventDefault(); const pos = positions[note._id] || note.content;
+        const next = { ...pos, x: Math.max(0, pos.x + delta[0]), y: Math.max(0, pos.y + delta[1]) };
+        setPositions((current) => ({ ...current, [note._id]: next })); save(note, { ...note.content, ...next });
+      }}>●</button>
       <button aria-label="Remove note" onClick={() => remove(note._id)}>×</button>
-    </article>)}</div>
+      <textarea style={{ gridColumn: '1 / -1' }} aria-label="Note" defaultValue={note.content.text} onBlur={(event) => save(note, { ...note.content, ...positions[note._id], text: event.target.value })} />
+      <select aria-label="Paper color" value={note.content.color} onChange={(event) => save(note, { ...note.content, ...positions[note._id], color: event.target.value })}>
+        <option value="#f6d66b">Yellow</option><option value="#c8e0c8">Green</option><option value="#e9b9ce">Pink</option>
+      </select>
+    </article>)}</div></div></div>
   </section>;
 }

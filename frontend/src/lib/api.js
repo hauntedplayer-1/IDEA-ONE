@@ -112,6 +112,8 @@ export const aiApi = {
    */
   quickAction: (action, context, fileData = null) =>
     aiAxios.post("/study/ai/quick", { action, context, fileData }),
+  generateArtifact: (kind, prompt, fileData, requestId) =>
+    aiAxios.post("/study/ai/generate", { kind, prompt, fileData, requestId }),
 };
 
 export default api;

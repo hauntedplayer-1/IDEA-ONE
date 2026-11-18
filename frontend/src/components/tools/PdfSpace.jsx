@@ -15,6 +15,7 @@ const FILE_TYPES = {
 
 const QUICK_ACTIONS = [
   { id: 'flashcards', label: 'Flashcards' },
+  { id: 'mind-map', label: 'Mind map' },
   { id: 'roadmap', label: 'Study roadmap' },
   { id: 'summary', label: 'Summary' },
   { id: 'exam_prep', label: 'Exam prep' },
@@ -90,7 +91,7 @@ function DocumentPanel({ documentFile, error, onLoad, onClear }) {
   );
 }
 
-function ChatMessage({ message }) {
+function ChatMessage({ message, onOpen }) {
   return (
     <div className={`chat-message chat-${message.role}`}>
       <p className="eyebrow">{message.role === 'user' ? 'You' : 'Aria'}</p>
@@ -98,11 +99,12 @@ function ChatMessage({ message }) {
         {message.role === 'user' ? <p className="whitespace-pre-wrap">{message.text}</p> : <ReactMarkdown>{message.text}</ReactMarkdown>}
       </div>
       {message.hasFile && <p className="metric-detail mt-2">Document attached</p>}
+      {message.artifact && <button type="button" className="btn btn-ghost mt-2" onClick={() => onOpen(message.artifact.kind)}>{message.artifact.label}</button>}
     </div>
   );
 }
 
-function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId }) {
+function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNavigate }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -130,10 +132,16 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId }) {
 
     try {
       const context = history.map((message) => message.text).join('\n') || 'the loaded document';
-      const response = action
-        ? await aiApi.quickAction(action.id, context, fileData)
-        : await aiApi.chat(text, history, fileData);
-      const reply = { id: ++messageId.current, role: 'model', text: response.data.reply };
+      const wantsCreation = /\b(create|generate|make|draw|build)\b/i.test(text);
+      const generationKind = action?.id === 'flashcards' || (!action && wantsCreation && /flash ?cards?|make cards/i.test(text)) ? 'flashcard-deck'
+        : action?.id === 'mind-map' || (!action && wantsCreation && /mind\s?map/i.test(text)) ? 'mind-map' : null;
+      const response = generationKind
+        ? await aiApi.generateArtifact(generationKind, text + '\nContext: ' + context, documentFile?.data || fileData, crypto.randomUUID())
+        : action ? await aiApi.quickAction(action.id, context, fileData)
+          : await aiApi.chat(text, history, fileData);
+      const reply = generationKind
+        ? { id: ++messageId.current, role: 'model', text: 'Created “' + response.data.data.title + '”.', artifact: { kind: generationKind, label: generationKind === 'mind-map' ? 'Open mind map' : 'Open flashcards' } }
+        : { id: ++messageId.current, role: 'model', text: response.data.reply };
       setMessages((current) => [...current, reply]);
     } catch (err) {
       setError(err.message);
@@ -159,7 +167,7 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId }) {
               'Aria needs a Gemini API key on the server. You can still open and read files here.'}</p>
           </div>
         )}
-        {messages.map((message) => <ChatMessage key={message.id} message={message} />)}
+        {messages.map((message) => <ChatMessage key={message.id} message={message} onOpen={(kind) => onNavigate(kind === 'mind-map' ? 'mind-maps' : 'flashcards')} />)}
         {loading && <p className="status-label" role="status">Aria is working on a reply…</p>}
       </div>
       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
@@ -193,7 +201,7 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId }) {
   );
 }
 
-export default function PdfSpace() {
+export default function PdfSpace({ onNavigate }) {
   const [documentFile, setDocumentFile] = useState(null);
   const [fileError, setFileError] = useState('');
   const [apiReady, setApiReady] = useState(false);
@@ -246,7 +254,7 @@ export default function PdfSpace() {
   return (
     <div className="pdf-grid">
       <DocumentPanel documentFile={documentFile} error={fileError} onLoad={load} onClear={clear} />
-      <ChatPanel documentFile={documentFile} apiReady={apiReady} attachedId={attachedId} setAttachedId={setAttachedId} />
+      <ChatPanel documentFile={documentFile} apiReady={apiReady} attachedId={attachedId} setAttachedId={setAttachedId} onNavigate={onNavigate} />
     </div>
   );
 }

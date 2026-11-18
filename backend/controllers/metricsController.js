@@ -1,6 +1,5 @@
 const Metrics        = require("../models/Metrics");
 const KanbanBoard    = require("../models/KanbanBoard");
-const EisenhowerTask = require("../models/EisenhowerTask");
 const DiaryEntry     = require("../models/DiaryEntry");
 const mongoose       = require("mongoose");
 
@@ -20,7 +19,7 @@ async function computeStreak(userId, upToDate) {
   const docs = await Metrics.find({ userId, date: { $lte: upToDate } })
     .sort({ date: -1 })
     .limit(365)
-    .select("date focusMinutes totalCompleted kanbanCompleted eisenhowerCompleted")
+    .select("date focusMinutes totalCompleted kanbanCompleted")
     .lean();
 
   let streak = 0;
@@ -32,7 +31,7 @@ async function computeStreak(userId, upToDate) {
     docDate.setUTCHours(0, 0, 0, 0);
     const diff = (cursor - docDate) / (1000 * 60 * 60 * 24);
     if (diff > 1) break;          // gap in days — streak ends
-    const active = doc.focusMinutes > 0 || doc.kanbanCompleted > 0 || doc.eisenhowerCompleted > 0;
+    const active = doc.focusMinutes > 0 || doc.kanbanCompleted > 0;
     if (active) { streak++; cursor = docDate; }
     else break;
   }
@@ -41,9 +40,8 @@ async function computeStreak(userId, upToDate) {
 
 // ─── Helper: live cross-collection counts ────────────────────
 async function fetchLiveCounts(userId) {
-  const [kanbanBoards, eisenhowerCompleted, diaryEntries] = await Promise.all([
+  const [kanbanBoards, diaryEntries] = await Promise.all([
     KanbanBoard.find({ userId }).select("columns").lean(),
-    EisenhowerTask.countDocuments({ userId, completed: true }),
     DiaryEntry.find({ userId }).select("wordCount").lean(),
   ]);
 
@@ -64,7 +62,7 @@ async function fetchLiveCounts(userId) {
 
   const diaryWords = diaryEntries.reduce((acc, e) => acc + (e.wordCount || 0), 0);
 
-  return { kanbanCompleted, kanbanCreated, eisenhowerCompleted, diaryWords };
+  return { kanbanCompleted, kanbanCreated, diaryWords };
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -87,7 +85,6 @@ const getToday = async (req, res, next) => {
         userId: req.user.uid,
         date: today,
         kanbanCompleted:     live.kanbanCompleted,
-        eisenhowerCompleted: live.eisenhowerCompleted,
         tasksCreated:        live.kanbanCreated,
         diaryWordCount:      live.diaryWords,
       });
@@ -112,7 +109,6 @@ const getLive = async (req, res, next) => {
           focusMinutes: 0,
           sessionsCount: 0,
           kanbanCompleted: 0,
-          eisenhowerCompleted: 0,
           totalCompleted: 0,
           tasksCreated: 0,
           diaryWordCount: 0,
@@ -131,8 +127,7 @@ const getLive = async (req, res, next) => {
         focusMinutes:        todayDoc?.focusMinutes        ?? 0,
         sessionsCount:       todayDoc?.sessionsCount       ?? 0,
         kanbanCompleted:     live.kanbanCompleted,
-        eisenhowerCompleted: live.eisenhowerCompleted,
-        totalCompleted:      live.kanbanCompleted + live.eisenhowerCompleted,
+        totalCompleted:      live.kanbanCompleted,
         tasksCreated:        live.kanbanCreated,
         diaryWordCount:      live.diaryWords,
         streakDays:          todayDoc?.streakDays          ?? 0,
@@ -158,7 +153,7 @@ const getHistory = async (req, res, next) => {
       const d = new Date(since);
       d.setDate(d.getDate() + i);
       const found = docs.find(doc => new Date(doc.date).toDateString() === d.toDateString());
-      filled.push(found || { date: d, focusMinutes: 0, kanbanCompleted: 0, eisenhowerCompleted: 0 });
+      filled.push(found || { date: d, focusMinutes: 0, kanbanCompleted: 0 });
     }
 
     res.json({ success: true, data: filled });
@@ -176,7 +171,7 @@ const getHistory = async (req, res, next) => {
  *   focusMinutes?:        number  (incremental — added to existing)
  *   sessionsCount?:       number  (incremental)
  *   date?:                string  (YYYY-MM-DD, defaults to today)
- *   refreshTaskCounts?:   boolean (re-query KanbanBoard + EisenhowerTask)
+ *   refreshTaskCounts?:   boolean (re-query KanbanBoard)
  * }
  */
 const sync = async (req, res, next) => {
@@ -213,7 +208,6 @@ const sync = async (req, res, next) => {
       const live = await fetchLiveCounts(req.user.uid);
       Object.assign(update.$set, {
         kanbanCompleted:     live.kanbanCompleted,
-        eisenhowerCompleted: live.eisenhowerCompleted,
         tasksCreated:        live.kanbanCreated,
         diaryWordCount:      live.diaryWords,
       });

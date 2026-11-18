@@ -8,11 +8,11 @@ import TimeBlocker from '../tools/TimeBlocker';
 import Pinboard from '../tools/Pinboard';
 import MindMaps from '../tools/MindMaps';
 import Flashcards from '../tools/Flashcards';
+import PdfSpace from '../tools/PdfSpace';
 
 const TOOLS = {
   kanban: lazy(() => import('../tools/KanbanBoard')),
   diary: lazy(() => import('../tools/DiaryEditor')),
-  'pdf-space': lazy(() => import('../tools/PdfSpace')),
   pinboard: Pinboard,
   'mind-maps': MindMaps,
   flashcards: Flashcards,
@@ -91,17 +91,20 @@ function DashboardView({ date, onNavigate, timer }) {
 }
 
 export default function ContentPanel({ activeItem, date, onNavigate, timer }) {
-  if (activeItem.id === 'dashboard') return <DashboardView date={date} onNavigate={onNavigate} timer={timer} />;
+
   const Tool = TOOLS[activeItem.id];
 
   return (
-    <div className="tool-page enter-item">
+    <>
+    <div hidden={activeItem.id !== 'pdf-space'}><PdfSpace onNavigate={onNavigate} /></div>
+    {activeItem.id === 'dashboard' ? <DashboardView date={date} onNavigate={onNavigate} timer={timer} /> : activeItem.id !== 'pdf-space' && <div className="tool-page enter-item">
       <header className="tool-heading">
         <p className="eyebrow"><Icon name={activeItem.icon} size={18} /> Study workspace</p>
         <h1>{activeItem.label}</h1>
         <p>{activeItem.description}</p>
       </header>
-      {Tool && <Suspense fallback={<Spinner />}><Tool /></Suspense>}
-    </div>
+      {Tool && <Suspense fallback={<Spinner />}><Tool onNavigate={onNavigate} /></Suspense>}
+    </div>}
+    </>
   );
 }

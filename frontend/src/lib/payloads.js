@@ -1,6 +1,5 @@
 /** Shared payload builders — keys match backend Mongoose schemas exactly. */
 
-const EISENHOWER_QUADRANTS = ["q1", "q2", "q3", "q4"];
 const PRIORITIES = ["low", "medium", "high"];
 const TIME_CATEGORIES = ["study", "break", "exercise", "meal", "social", "other"];
 const DIARY_MOODS = ["😊", "😐", "😔", "🤩", "😤", "😴", "🤒"];
@@ -8,22 +7,6 @@ const DIARY_MOODS = ["😊", "😐", "😔", "🤩", "😤", "😴", "🤒"];
 export function normalizeTime(value) {
   if (!value) return "";
   return String(value).slice(0, 5);
-}
-
-export function buildEisenhowerTaskPayload({ title, description, quadrant }) {
-  const trimmedTitle = title?.trim();
-  if (!trimmedTitle) {
-    throw new Error("Task title is required");
-  }
-  if (!EISENHOWER_QUADRANTS.includes(quadrant)) {
-    throw new Error("Invalid Eisenhower quadrant");
-  }
-
-  return {
-    title: trimmedTitle,
-    description: description?.trim() || "",
-    quadrant,
-  };
 }
 
 export function buildKanbanTaskPayload({ title, description, priority, columnId }) {

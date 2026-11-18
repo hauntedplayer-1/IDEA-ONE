@@ -4,7 +4,6 @@ export const DEFAULT_METRICS = {
   focusMinutes: 0,
   sessionsCount: 0,
   kanbanCompleted: 0,
-  eisenhowerCompleted: 0,
   totalCompleted: 0,
   tasksCreated: 0,
   diaryWordCount: 0,
