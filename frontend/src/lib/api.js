@@ -122,8 +122,8 @@ export const aiApi = {
    * @param {Array}          history   — [{role:"user"|"model", text:string}]
    * @param {{ mimeType, data }|null} fileData — base64 file payload
    */
-  chat: (message, history = [], fileData = null) =>
-    aiAxios.post("/study/ai/chat", { message, history, ...sourcePayload(fileData) }),
+  chat: (message, history = [], fileData = null, options = {}) =>
+    aiAxios.post('/study/ai/chat',{message,history,...sourcePayload(fileData),cardMode:options.cardMode || 'formula',generationSource:options.generationSource?.documentId ? sourcePayload(options.generationSource) : null},{signal:options.signal}),
 
   /**
    * Trigger a pre-built study action.
@@ -131,11 +131,11 @@ export const aiApi = {
    * @param {string} context — text extracted from the document / typed by user
    * @param {{ mimeType, data }|null} fileData
    */
-  quickAction: (action, context, fileData = null) =>
-    aiAxios.post("/study/ai/quick", { action, context, ...sourcePayload(fileData) }),
+  quickAction: (action, context, fileData = null, options = {}) =>
+    aiAxios.post('/study/ai/quick',{action,context,...sourcePayload(fileData)},{signal:options.signal}),
   generateArtifact: async (kind, prompt, fileData, requestId, options = {}) => {
-    if(fileData && !fileData.documentId) return aiAxios.post('/study/ai/generate',{kind,prompt,fileData,requestId},{signal:options.signal});
-    const response=await aiAxios.post('/study/ai/jobs',{kind,prompt,...sourcePayload(fileData),requestId},{signal:options.signal});
+    if(fileData && !fileData.documentId) return aiAxios.post('/study/ai/generate',{kind,prompt,fileData,requestId,cardMode:options.cardMode || 'formula'},{signal:options.signal});
+    const response=await aiAxios.post('/study/ai/jobs',{kind,prompt,...sourcePayload(fileData),requestId,cardMode:options.cardMode || 'formula'},{signal:options.signal});
     return waitForGeneration(response.data.data,options);
   },
   jobs: () => aiAxios.get('/study/ai/jobs'),

@@ -6,6 +6,9 @@ import useArtifactWriter from '../../hooks/useArtifactWriter';
 export default function Pinboard() {
   const writeArtifact = useArtifactWriter();
   const drag = useRef(null);
+  const pan = useRef(null);
+  const skipPlacement = useRef(false);
+  const [panMode, setPanMode] = useState(false);
   const timers = useRef(new Map());
   const [newText, setNewText] = useState('');
   const [composing, setComposing] = useState(false);
@@ -45,7 +48,7 @@ export default function Pinboard() {
   const remove = async (id) => { clearTimeout(timers.current.get(id)); try { await artifactApi.remove(id); refetch(); } catch (err) { setSaveError(err.message); } };
   if (loading && !data) return <p>Loading pinboard…</p>;
   return <section className="pinboard">
-    <header><h2>Pinboard</h2><button className="btn btn-ghost" onClick={() => {
+    <header><h2>Pinboard</h2><button className="btn btn-ghost" aria-pressed={panMode} onClick={()=>setPanMode(!panMode)}>{panMode ? 'Pan mode on' : 'Pan board'}</button><button className="btn btn-ghost" onClick={() => {
       const right = Math.max(500, ...(data || []).map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 30));
       const bottom = Math.max(400, ...(data || []).map(note => (positions[note._id]?.y ?? note.content.y) + (sizes[note._id]?.height || note.content.height || 200) + 40));
       setZoom(Math.min(1.5, Math.max(0.1, Math.min(viewport.current.clientWidth / right, viewport.current.clientHeight / bottom)))); viewport.current.scrollTo(0, 0);
@@ -60,7 +63,22 @@ export default function Pinboard() {
     <span role="status" className="metric-detail">{status}</span>
     {failedNote && <button className="btn btn-ghost" onClick={() => save(failedNote, noteDrafts.current.get(failedNote._id), true)}>Retry note save</button>}
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
-    <div ref={viewport} className="pinboard-surface" onClick={event => {
+    <div ref={viewport} className="pinboard-surface" style={{touchAction:panMode?'none':'auto',cursor:placing?'crosshair':panMode?'grab':'auto'}}
+      onPointerDown={event=>{
+        if(!panMode || event.button!==0 || event.target.closest('article')) return;
+        skipPlacement.current=false;event.currentTarget.setPointerCapture(event.pointerId);
+        pan.current={x:event.clientX,y:event.clientY,left:event.currentTarget.scrollLeft,top:event.currentTarget.scrollTop,moved:false};
+      }}
+      onPointerMove={event=>{
+        const start=pan.current;if(!start)return;
+        const dx=event.clientX-start.x;const dy=event.clientY-start.y;
+        if(Math.abs(dx)+Math.abs(dy)>5)start.moved=true;
+        event.currentTarget.scrollLeft=start.left-dx;event.currentTarget.scrollTop=start.top-dy;
+      }}
+      onPointerUp={()=>{if(pan.current)skipPlacement.current=pan.current.moved;pan.current=null;}}
+      onPointerCancel={()=>{pan.current=null;skipPlacement.current=true;}}
+      onClick={event => {
+      if(skipPlacement.current){skipPlacement.current=false;return;}
       if (!placing || saving || event.target.closest('article')) return;
       const rect = event.currentTarget.getBoundingClientRect();
       add(Math.max(0, (event.clientX - rect.left + event.currentTarget.scrollLeft) / zoom), Math.max(0, (event.clientY - rect.top + event.currentTarget.scrollTop) / zoom));

@@ -14,13 +14,13 @@ function normalizeAnalysis(value,pages,mode) {
     coverage:String(value.coverage || 'Page readings have not been independently verified.').slice(0,2000),
     processedPages:validPages(value.processedPages),unreadablePages:validPages(value.unreadablePages)};
 }
-async function analyzeDocument({userId,body,ai,model,kind,onProgress=async()=>{}}) {
+async function analyzeDocument({userId,body,ai,model,kind,cardMode='formula',onProgress=async()=>{}}) {
   if(!/^[a-f0-9]{24}$/i.test(body.documentId || '')) throw fail(404,'Document not found. Reattach your PDF.');
   const doc=await StudyDocument.findOne({_id:body.documentId,userId,expiresAt:{$gt:new Date()}}).select('mimeType pageCount');
   if(!doc) throw fail(410,'This document expired. Reattach your PDF.');
   if(doc.mimeType!=='application/pdf') return null;
   const pages=selectedPages(body.pages,doc.pageCount,60); const groups=pageGroups(pages);
-  const mode=kind==='flashcard-deck' ? 'formulas' : 'concepts';
+  const mode=kind==='flashcard-deck' && cardMode==='formula' ? 'formulas' : 'concepts';
   const field=mode==='formulas' ? 'formulas' : 'concepts';
   const analysis={[field]:[],processedPages:[],unreadablePages:[],coverage:[]};
   const source={documentId:String(doc._id),pages,submittedPages:[],analyzedPages:[],failedPages:[],failedGroups:[],reportedProcessedPages:[],reportedUnreadablePages:[]};

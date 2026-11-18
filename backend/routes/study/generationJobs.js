@@ -6,11 +6,12 @@ const {publicJob,expireStale,launch,jobResult}=require('../../lib/generationJobs
 router.post('/',async(req,res,next)=>{
   try {
     const {kind,prompt,requestId,documentId,pages}=req.body;
-    if(!['mind-map','flashcard-deck'].includes(kind) || typeof prompt!=='string' || !prompt.trim() || prompt.length>20000 || typeof requestId!=='string' || !requestId || requestId.length>100 || (documentId && !/^[a-f0-9]{24}$/i.test(documentId)) || (pages && (typeof pages!=='string' || pages.length>200))) throw fail(400,'Choose a valid topic, source, and generation request.');
+    const cardMode=req.body.cardMode || 'formula';
+    if(!['formula','concept'].includes(cardMode) || !['mind-map','flashcard-deck'].includes(kind) || typeof prompt!=='string' || !prompt.trim() || prompt.length>20000 || typeof requestId!=='string' || !requestId || requestId.length>100 || (documentId && !/^[a-f0-9]{24}$/i.test(documentId)) || (pages && (typeof pages!=='string' || pages.length>200))) throw fail(400,'Choose a valid topic, source, and generation request.');
     await expireStale(req.user.uid);
     let job=await Job.findOne({userId:req.user.uid,requestId});
     if(job?.status==='failed') job=await Job.findOneAndUpdate({_id:job._id,status:'failed'},{$set:{status:'queued',active:true,leaseUntil:new Date(Date.now()+120000),message:'Retrying generation',progress:null}},{new:true});
-    if(!job) job=await Job.create({userId:req.user.uid,requestId,input:{kind,prompt,requestId,documentId,pages},leaseUntil:new Date(Date.now()+120000),expiresAt:new Date(Date.now()+7*24*60*60*1000)});
+    if(!job) job=await Job.create({userId:req.user.uid,requestId,input:{kind,prompt,requestId,documentId,pages,cardMode},leaseUntil:new Date(Date.now()+120000),expiresAt:new Date(Date.now()+7*24*60*60*1000)});
     launch(job,req.user.uid);res.status(202).json({success:true,data:await jobResult(job,req.user.uid)});
   } catch(error) {
     if(error.code===11000) {

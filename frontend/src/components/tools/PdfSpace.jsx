@@ -119,6 +119,7 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
   const [progress, setProgress] = useState('');
   const {data: jobs, refetch: refreshJobs} = useApi(aiApi.jobs);
   useEffect(() => () => cancel.current?.abort(), []);
+  const [cardMode, setCardMode] = useState('formula');
   const [sourceMode, setSourceMode] = useState('document');
   const [pageSelection, setPageSelection] = useState(null);
   const pageRange = pageSelection && documentFile && pageSelection.id === documentFile.id ? pageSelection.range : '';
@@ -138,7 +139,7 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
     const generationFile = retry ? retry.generationFile : sourceMode === 'document' && documentFile?.data ? {...documentFile.data,pages:pageRange} : null;
     const requestId = retry?.requestId || crypto.randomUUID();
     const history = retry?.history || messages.map(({ role, text }) => ({ role, text }));
-    retryRequest.current = { action, text, fileData, generationFile, history, requestId };
+    retryRequest.current = { action, text, fileData, generationFile, history, requestId, cardMode:retry?.cardMode || cardMode };
     setCanRetry(false);
     const user = { id: ++messageId.current, role: 'user', text, hasFile: Boolean(fileData) };
     if (!retry) setMessages((current) => [...current, user]);
@@ -149,16 +150,24 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
 
     try {
       const context = history.map((message) => message.text).join('\n') || 'the loaded document';
-      const wantsCreation = /\b(create|generate|make|draw|build)\b/i.test(text);
-      const generationKind = action?.id === 'flashcards' || (!action && wantsCreation && /flash ?cards?|make cards/i.test(text)) ? 'flashcard-deck'
-        : action?.id === 'mind-map' || (!action && wantsCreation && /mind\s?map/i.test(text)) ? 'mind-map' : null;
-      const response = generationKind
-        ? await aiApi.generateArtifact(generationKind, text + '\nSource: ' + (generationFile ? 'attached document' : 'topic only') + '\nContext: ' + context, generationFile, requestId, {onProgress:setProgress,signal:cancel.current.signal})
-        : action ? await aiApi.quickAction(action.id, context, fileData)
-          : await aiApi.chat(text, history, fileData);
-      const reply = generationKind
-        ? { id: ++messageId.current, role: 'model', text: 'Created “' + response.data.data.title + '”.', artifact: { kind: generationKind, id: response.data.data._id, label: generationKind === 'mind-map' ? 'Open mind map' : 'Open flashcards' } }
-        : { id: ++messageId.current, role: 'model', text: response.data.reply };
+      const options={onProgress:setProgress,signal:cancel.current.signal};
+      let plan=retry?.plan || null;
+      let response;
+      if(!plan && ['flashcards','mind-map'].includes(action?.id)) {
+        plan={kind:action.id==='flashcards'?'flashcard-deck':'mind-map',prompt:text+'\nContext: '+context,source:generationFile?'document':'topic',cardMode:retry?.cardMode || cardMode};
+      }
+      if(!plan && !action) {
+        response=await aiApi.chat(text,history,fileData,{generationSource:generationFile,cardMode:retry?.cardMode || cardMode,signal:cancel.current.signal});
+        if(response.data.action)plan=response.data.action;
+      }
+      if(plan) {
+        retryRequest.current.plan=plan;
+        response=await aiApi.generateArtifact(plan.kind,plan.prompt,plan.source==='document'?generationFile:null,requestId,{...options,cardMode:plan.cardMode});
+      } else if(action) response=await aiApi.quickAction(action.id,context,fileData,options);
+      const item=plan ? response.data.data : null;
+      const reply=item
+        ? {id:++messageId.current,role:'model',text:'Created “'+item.title+'”.',artifact:{kind:item.kind,id:item._id,label:item.kind==='mind-map'?'Open mind map':'Open flashcards'}}
+        : {id:++messageId.current,role:'model',text:response.data.reply};
       setMessages((current) => [...current, reply]); refreshJobs();
     } catch (err) {
       setError(err.message); setCanRetry(true);
@@ -201,6 +210,7 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
         {documentFile?.data && <label className="attachment-control">Generate from <select aria-label="Generation source" value={sourceMode} onChange={event => setSourceMode(event.target.value)}><option value="document">Current document</option><option value="topic">Topic only</option></select></label>}
         {documentFile?.data?.mimeType === 'application/pdf' && <label className="attachment-control">PDF pages<input aria-label="PDF pages" placeholder="e.g. 1-36, 42 (max 60)" value={pageRange} onChange={event => setPageRange(event.target.value)} /><span>{documentFile.data.pageCount} total · generation: up to 60 pages; chat: up to 12</span></label>}
         <details className="document-library" onToggle={event=>{if(event.currentTarget.open)refreshJobs();}}><summary>Recent generations</summary>{jobs?.map(job=><div key={job.id}><span>{job.kind==='mind-map'?'Mind map':'Flashcards'} · {job.status}{job.progress?.message ? ' · '+job.progress.message : ''}</span><Btn variant="ghost" disabled={loading} onClick={()=>follow(job)}>{job.status==='failed'?'Retry':job.status==='succeeded'?'Open result':'Follow progress'}</Btn>{job.partial && <Btn variant="ghost" disabled={loading} onClick={()=>follow(job,true)}>Retry incomplete</Btn>}{job.status==='failed' && <p className="error-text">{job.message}</p>}</div>)}</details>
+        <label className="attachment-control">Flashcard style<select aria-label="Flashcard style" value={cardMode} onChange={event=>setCardMode(event.target.value)}><option value="formula">Formula cards</option><option value="concept">Concept cards</option></select></label>
         <div className="chat-shortcuts" aria-label="Study shortcuts">
           {QUICK_ACTIONS.map((action) => (
             <Btn key={action.id} variant="ghost" disabled={loading || !apiReady} onClick={() => send(action)}>{action.label}</Btn>

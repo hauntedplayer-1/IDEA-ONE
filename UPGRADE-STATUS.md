@@ -23,11 +23,11 @@ These checks do not establish live two-account isolation, real provider accuracy
 ## Still incomplete
 
 - Independently verified text/OCR coverage. Generation now selects up to 60 physical pages, processed automatically in groups of 12; ordinary chat still accepts up to 12. Unreadable-page detection is model-reported rather than independent OCR.
-- Gemini tool-based request routing; current routing uses explicit buttons and creation phrase detection.
+- Live Gemini acceptance of the typed function-call request router (including questions, negations, and creation requests). The contract and action validation are implemented; natural-language routing no longer relies on browser keyword checks.
 - Broader live acceptance checks for provider/save failure distinctions. Daily request-attempt allowances are now persistent and configurable.
 - Live browser acceptance of Kanban mouse/touch dragging. Drag handles and drop targets are implemented; the destination selector remains available.
 - Full live acceptance checks: two accounts, real PDF formula accuracy, provider failures/limits, sign-out during requests, and mobile interaction workflows.
-- Further minimalist design polish and automated interaction coverage. Pinboard currently uses scroll navigation rather than dedicated canvas panning.
+- Further minimalist design polish and automated interaction coverage. Pinboard now includes dedicated pan mode as well as scroll navigation.
 
 The original nine-phase plan remains in progress.
 
@@ -58,3 +58,13 @@ Kanban supports native mouse dragging and touch/pen handle movement between colu
 Backend fixture checks now include batching partial failures/cache reuse, normalized citations, job artifact ownership, and renewed-job lock protection. Live Render/MongoDB job interruption, Gemini accuracy, and browser touch/drag workflows remain acceptance work.
 
 Release checks: 11 backend tests, frontend lint/build, visual-tool render regression checks, and formula rendering checks passed. The Kanban integration fixture uses a local Express server and mocked persistence; it does not replace live database or browser interaction acceptance.
+
+## Typed creation actions and concept decks
+
+Natural chat now supplies Gemini with one typed creation tool. Supported arguments are restricted to map/deck kind, creation prompt, selected source, and card style. Questions about maps/cards can remain ordinary conversation; actual creation actions use the existing persisted job workflow. Model-supplied ownership/document identifiers are never used. Source metadata is scoped to the authenticated user and contains no document bytes. Larger page selections can be deferred to generation rather than incorrectly claiming they were read in chat.
+
+Explicit shortcuts skip action routing. Formula/concept style selection is available, and natural requests can explicitly select a style. PDF concept cards analyze concepts in a separate cache mode and retain source citations; an empty formula extraction points to the Concept cards shortcut. Generation retries preserve their chosen action, source, style, and request ID.
+
+Pinboard has a dedicated pan-mode toggle, including pointer capture and touch handling; a completed pan gesture does not also place a new note.
+
+Four additional fixture checks cover supported/invalid/extra action arguments, source-metadata ownership and long-PDF handling, ordinary responses without function calls, and the separate concepts cache. These validate application behavior, not Gemini's actual intent-classification accuracy. No local Gemini key is configured. The existing Edge workspace window was minimized during attempted UI inspection, so live acceptance remains pending.
