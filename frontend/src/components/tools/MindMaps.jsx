@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
+import usePendingChanges from '../../hooks/usePendingChanges';
+import DraftRecovery from './DraftRecovery';
 import SourceCoverage from './SourceCoverage';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
 import { layoutTree, isDescendant } from '../../lib/mindmap.mjs';
@@ -11,6 +13,7 @@ export default function MindMaps({ artifactId } = {}) {
   const writeArtifact = useArtifactWriter();
   const viewport = useRef(null);
   const pointer = useRef(null);
+  const editingBefore = useRef(null);
   const histories = useRef(new Map());
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState(artifactId || '');
@@ -18,15 +21,17 @@ export default function MindMaps({ artifactId } = {}) {
   const [draft, setDraft] = useState(null);
   const [status, setStatus] = useState('');
   const [saveError, setSaveError] = useState('');
-  const { data: maps, loading, error, refetch } = useApi(() => artifactApi.list('mind-map'));
-  const active = maps?.find(map => map._id === selected) || maps?.[0];
+  const { data: maps, loading, error, refetch } = useApi(() => artifactApi.list('mind-map'), [], {onSuccess:items=>setSelected(previous=>previous || items?.[0]?._id || '')});
+  const active = maps?.find(map => map._id === selected) || (draft?.id===selected ? draft.record : null) || (!selected ? maps?.[0] : null);
   const nodes = draft && active && draft.id === active._id ? draft.nodes : active?.content?.nodes || [];
+  const pending=Boolean(active) && JSON.stringify(nodes)!==JSON.stringify(active.content.nodes || []);
+  usePendingChanges(pending);
   const chosen = nodes.find(node => node.id === nodeId);
   const visible = nodes.filter(node => !nodes.some(parent => parent.collapsed && isDescendant(nodes, node.id, parent.id)));
   const width = Math.max(1000, ...visible.map(node => node.x + 330));
   const height = Math.max(700, ...visible.map(node => node.y + 200));
 
-  const setNodes = (next) => setDraft({ id: active?._id, nodes: next });
+  const setNodes = (next) => setDraft({ id: active?._id, record:active, nodes: next });
   const history = () => {
     if (!histories.current.has(active._id)) histories.current.set(active._id, { past: [], future: [] });
     return histories.current.get(active._id);
@@ -46,8 +51,8 @@ export default function MindMaps({ artifactId } = {}) {
   };
   const editNode = (id, patch) => setNodes(nodes.map(node => node.id === id ? { ...node, ...patch } : node));
   const commitText = () => {
-    const previous = active.content.nodes;
-    if (JSON.stringify(previous) !== JSON.stringify(nodes)) { history().past.push(previous); history().future = []; persist(nodes); }
+    const previous = editingBefore.current; editingBefore.current=null;
+    if (previous && JSON.stringify(previous) !== JSON.stringify(nodes)) { history().past.push(previous); history().future = []; persist(nodes); }
   };
   const add = (sibling = false) => {
     const parent = sibling && chosen?.parent ? nodes.find(node => node.id === chosen.parent) : chosen || nodes.find(node => node.parent == null);
@@ -64,6 +69,7 @@ export default function MindMaps({ artifactId } = {}) {
     (redo ? stack.past : stack.future).push(nodes); setNodes(next); persist(next);
   };
   const create = async () => {
+    if(pending && !window.confirm('Discard unsaved map edits and create a new map?'))return;
     const title = window.prompt('Name your mind map'); if (!title?.trim()) return;
     try { const response = await artifactApi.create({ kind: 'mind-map', title: title.trim(), content: freshMap(title.trim()) }); setSelected(response.data.data._id); setNodeId(null); await refetch(); }
     catch (err) { setSaveError(err.message); }
@@ -82,7 +88,7 @@ export default function MindMaps({ artifactId } = {}) {
   if (loading && !maps) return <p>Loading maps…</p>;
   return <section className="tool-stack map-workspace">
     <div className="tool-toolbar artifact-toolbar">
-      <select aria-label="Choose a mind map" value={active?._id || ''} onChange={event => { setSelected(event.target.value); setNodeId(null); setStatus(''); }}>
+      <select aria-label="Choose a mind map" value={active?._id || ''} onChange={event => { if(pending && !window.confirm('Discard unsaved map edits and open another map?'))return;setDraft(null);setSelected(event.target.value); setNodeId(null); setStatus(''); }}>
         <option value="">Choose a map</option>{maps?.map(map => <option key={map._id} value={map._id}>{map.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New map</button>
@@ -100,6 +106,11 @@ export default function MindMaps({ artifactId } = {}) {
     </div>
     <SourceCoverage content={active?.content} />
     {(error || saveError) && <div role="alert" className="error-text">{error || saveError}<button className="btn btn-ghost" onClick={() => persist(nodes, true)}>Retry save</button></div>}
+    {saveError && <DraftRecovery artifact={active} content={{...active?.content,nodes}} onReload={async()=>{
+      const items=await refetch();const saved=items?.find(item=>item._id===active._id);
+      if(!saved){setSaveError('The saved map could not be loaded. Your edits are still here.');return;}
+      try{writeArtifact.reset(saved);setNodes(saved.content.nodes);histories.current.delete(saved._id);setSaveError('');setStatus('Loaded saved version');}catch(err){setSaveError(err.message);}
+    }} />}
     {active && <>
       <div className="map-selection-panel" aria-label="Selected idea controls">
         <button className="btn btn-ghost" onClick={() => add()}>Add child</button>
@@ -107,7 +118,7 @@ export default function MindMaps({ artifactId } = {}) {
           {chosen.parent && <button className="btn btn-ghost" onClick={() => add(true)}>Add sibling</button>}
           <button className="btn btn-ghost" onClick={() => change(nodes.map(node => node.id === chosen.id ? { ...node, collapsed: !node.collapsed } : node))}>{chosen.collapsed ? 'Expand' : 'Collapse'}</button>
           {chosen.parent && <><label>Connect to <select value={chosen.parent} onChange={event => change(nodes.map(node => node.id === chosen.id ? { ...node, parent: event.target.value } : node))}>{nodes.filter(node => node.id !== chosen.id && !isDescendant(nodes, node.id, chosen.id)).map(node => <option value={node.id} key={node.id}>{node.text.slice(0, 40)}</option>)}</select></label><button className="btn btn-ghost" onClick={removeBranch}>Delete branch</button></>}
-          <label className="map-notes">Notes <textarea value={chosen.notes || ''} aria-label="Supporting notes" onFocus={() => { pointer.current = null; }} onChange={event => editNode(chosen.id, { notes: event.target.value })} onBlur={commitText} /></label>
+          <label className="map-notes">Notes <textarea value={chosen.notes || ''} aria-label="Supporting notes" onFocus={() => { pointer.current = null; editingBefore.current=nodes; }} onChange={event => editNode(chosen.id, { notes: event.target.value })} onBlur={commitText} /></label>
         </>}
         {!chosen && <span className="metric-detail">Select an idea to edit its branches. Drag the canvas to pan.</span>}
       </div>
@@ -133,7 +144,7 @@ export default function MindMaps({ artifactId } = {}) {
                 const delta = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[event.key];
                 if (delta) { event.preventDefault(); change(nodes.map(item => item.id === node.id ? { ...item, x: Math.max(0, item.x + delta[0]), y: Math.max(0, item.y + delta[1]) } : item)); }
               }}>✥ <span>{node.parent ? 'Idea' : 'Central topic'}</span>{node.collapsed && <span> · collapsed</span>}</button>
-              <textarea aria-label="Mind map idea" value={node.text} onFocus={() => setNodeId(node.id)} onChange={event => editNode(node.id, { text: event.target.value })} onBlur={commitText} onKeyDown={event => {
+              <textarea aria-label="Mind map idea" value={node.text} onFocus={() => {setNodeId(node.id);editingBefore.current=nodes;}} onChange={event => editNode(node.id, { text: event.target.value })} onBlur={commitText} onKeyDown={event => {
                 if (event.key === 'Tab' && !event.shiftKey) { event.preventDefault(); commitText(); add(); }
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); commitText(); add(true); }
               }} />

@@ -459,3 +459,5 @@ textarea.field { resize: vertical; }
 
 .task-drag-handle { cursor: grab; touch-action: none; flex-shrink: 0; min-width: 30px; min-height: 30px; }
 .board-column.is-drop-target { outline: 2px dashed var(--accent); outline-offset: 3px; background: color-mix(in srgb,var(--accent) 10%,var(--surface)); }
+
+.draft-recovery { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem 0; }

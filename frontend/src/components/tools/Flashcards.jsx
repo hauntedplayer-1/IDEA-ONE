@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
+import usePendingChanges from '../../hooks/usePendingChanges';
+import DraftRecovery from './DraftRecovery';
 import SourceCoverage from './SourceCoverage';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
 import MathFormula from './MathFormula';
@@ -14,14 +16,17 @@ export default function Flashcards({ artifactId } = {}) {
   const [draft, setDraft] = useState(null);
   const [status, setStatus] = useState('');
   const [saveError, setSaveError] = useState('');
-  const { data: decks, loading, error, refetch } = useApi(() => artifactApi.list('flashcard-deck'));
-  const deck = decks?.find((item) => item._id === selected) || decks?.[0];
+  const { data: decks, loading, error, refetch } = useApi(() => artifactApi.list('flashcard-deck'), [], {onSuccess:items=>setSelected(previous=>previous || items?.[0]?._id || '')});
+  const deck = decks?.find((item) => item._id === selected) || (draft?.id===selected ? draft.record : null) || (!selected ? decks?.[0] : null);
   const draftCards = draft && deck && draft.id === deck._id ? draft.cards : deck?.content?.cards || [];
-  const setDraftCards = (next) => setDraft({ id: deck?._id, cards: typeof next === 'function' ? next(draftCards) : next });
+  const setDraftCards = (next) => setDraft({ id: deck?._id, record:deck, cards: typeof next === 'function' ? next(draftCards) : next });
   const card = draftCards[index];
+  const pending=Boolean(deck) && JSON.stringify(draftCards)!==JSON.stringify(deck.content.cards || []);
+  usePendingChanges(pending);
 
 
   const create = async () => {
+    if(pending && !window.confirm('Discard unsaved card edits and create a new deck?'))return;
     const title = window.prompt('Name your flashcard deck');
     if (!title?.trim()) return;
     try {
@@ -47,7 +52,7 @@ export default function Flashcards({ artifactId } = {}) {
   if (loading && !decks) return <p>Loading flashcards…</p>;
   return <section className="tool-stack">
     <div className="tool-toolbar artifact-toolbar">
-      <select aria-label="Choose a flashcard deck" value={deck?._id || ''} onChange={(event) => { setSelected(event.target.value); setIndex(0); setShowAnswer(false); }}>
+      <select aria-label="Choose a flashcard deck" value={deck?._id || ''} onChange={(event) => { if(pending && !window.confirm('Discard unsaved card edits and open another deck?'))return;setDraft(null);setSelected(event.target.value); setIndex(0); setShowAnswer(false); }}>
         <option value="">Choose a deck</option>{decks?.map((item) => <option key={item._id} value={item._id}>{item.title}</option>)}
       </select>
       <button className="btn btn-primary" onClick={create}>New deck</button><button className="btn btn-ghost" onClick={() => setEditing(!editing)}>{editing ? 'Study deck' : 'Edit deck'}</button>
@@ -61,6 +66,11 @@ export default function Flashcards({ artifactId } = {}) {
     </div>
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
     {deck && editing && <button className="btn btn-ghost" onClick={saveCard}>Save deck</button>}
+    {saveError && <DraftRecovery artifact={deck} content={{...deck?.content,cards:draftCards}} onReload={async()=>{
+      const items=await refetch();const saved=items?.find(item=>item._id===deck._id);
+      if(!saved){setSaveError('The saved deck could not be loaded. Your edits are still here.');return;}
+      try{writeArtifact.reset(saved);setDraftCards(saved.content.cards);setIndex(0);setSaveError('');setStatus('Loaded saved version');}catch(err){setSaveError(err.message);}
+    }} />}
     <SourceCoverage content={deck?.content} />
     {card ? <div className="flashcard-wrap">
       <article className="flashcard" onClick={() => { if (!editing) setShowAnswer((value) => !value); }} role="button" tabIndex={0} onKeyDown={(event) => { if (editing || event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowAnswer((value) => !value); } if (event.key === 'ArrowRight') { setIndex(Math.min(index + 1, draftCards.length - 1)); setShowAnswer(false); } if (event.key === 'ArrowLeft') { setIndex(Math.max(0, index - 1)); setShowAnswer(false); } }}>

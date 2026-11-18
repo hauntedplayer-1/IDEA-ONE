@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_NAV_ID, NAV_ITEMS } from '../../config/navigation';
+import { confirmLeavingEdits } from '../../lib/pendingChanges';
 import ContentPanel from './ContentPanel';
 import Icon from './Icon';
 import Sidebar from './Sidebar';
@@ -19,6 +20,7 @@ export default function AppLayout() {
   const [signOutError, setSignOutError] = useState('');
 
   const handleSignOut = async () => {
+    if(!confirmLeavingEdits())return;
     setSignOutError('');
     try {
       await signOut();
@@ -42,6 +44,8 @@ export default function AppLayout() {
   }, []);
 
   const navigate = (id, savedId = null) => {
+    if(id===activeId && (!savedId || savedId===artifactId)){mobileMenu.current?.close();profile.current?.close();return;}
+    if((id!==activeId || (savedId && savedId!==artifactId)) && !confirmLeavingEdits())return;
     setArtifactId(typeof savedId === 'string' ? savedId : null);
     mobileMenu.current?.close();
     profile.current?.close();

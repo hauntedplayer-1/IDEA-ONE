@@ -68,3 +68,13 @@ Explicit shortcuts skip action routing. Formula/concept style selection is avail
 Pinboard has a dedicated pan-mode toggle, including pointer capture and touch handling; a completed pan gesture does not also place a new note.
 
 Four additional fixture checks cover supported/invalid/extra action arguments, source-metadata ownership and long-PDF handling, ordinary responses without function calls, and the separate concepts cache. These validate application behavior, not Gemini's actual intent-classification accuracy. No local Gemini key is configured. The existing Edge workspace window was minimized during attempted UI inspection, so live acceptance remains pending.
+
+## Editing recovery and interaction verification
+
+Visual tools now register unsaved changes and guard navigation, sign-out, and browser unload. Save failures offer a local JSON draft download and an explicit load-saved-version action. Server revision conflicts never silently retry with a newer revision. Explicit reload resets the writer revision chain only after pending writes finish. Unsaved maps/decks remain visible if their server record disappears during refresh. Clicking the current sidebar destination no longer remounts an artifact opened from an Aria result.
+
+Mind-map text undo captures the actual state at focus time rather than a potentially stale server snapshot. Pinboard note ordering maps stored timestamps to bounded CSS layer numbers; selected notes can reliably rise above overlapping notes. Deletion drains that note's pending save queue before removing it and blocks new saves during removal.
+
+Nine frontend checks now cover queued revision chains, transient failures, conflict protection, safe reload, map undo with pending writes, deck recovery after remote deletion, Pinboard conflict recovery, overlapping-note ordering, and deletion during a pending save. Interaction checks use React Testing Library and JSDOM with mocked API persistence; run npm test in frontend. These are in addition to render checks and the existing backend checks.
+
+Live browser inspection remains unavailable: the Idea-One Edge window is minimized, and launching Edge did not restore that window through the available controls. No live account or provider acceptance is claimed.

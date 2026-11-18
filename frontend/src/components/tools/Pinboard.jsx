@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
+import usePendingChanges from '../../hooks/usePendingChanges';
+import DraftRecovery from './DraftRecovery';
 import useArtifactWriter from '../../hooks/useArtifactWriter';
 
 export default function Pinboard() {
@@ -16,9 +18,14 @@ export default function Pinboard() {
   const [status, setStatus] = useState('');
   const [failedNote, setFailedNote] = useState(null);
   const [sizes, setSizes] = useState({});
+  const [reloads, setReloads] = useState({});
+  const [dirtyNotes, setDirtyNotes] = useState({});
+  usePendingChanges(Object.keys(dirtyNotes).length>0 || (composing && Boolean(newText.trim())));
   useEffect(() => { const pending = timers.current; return () => pending.forEach(clearTimeout); }, []);
   const viewport = useRef(null);
   const noteDrafts = useRef(new Map());
+  const removingIds = useRef(new Set());
+  const [removing, setRemoving] = useState({});
   const [zoom, setZoom] = useState(1);
   const [positions, setPositions] = useState({});
   const [refresh, setRefresh] = useState(0);
@@ -27,14 +34,18 @@ export default function Pinboard() {
   const [saveError, setSaveError] = useState('');
   const positionPatch = (id) => { const pos = positions[id]; return pos ? { x: pos.x, y: pos.y, z: pos.z } : {}; };
   const save = async (item, content, retry = false) => {
+    if(removingIds.current.has(item._id))return null;
     clearTimeout(timers.current.get(item._id));
     setSaveError(''); setStatus('Saving…');
     const next = { ...(noteDrafts.current.get(item._id) || item.content), ...content };
     noteDrafts.current.set(item._id, next);
+    setDirtyNotes(current=>({...current,[item._id]:item}));
     try {
       const result = await writeArtifact(item, { content: next }, { retry });
       setRefresh((version) => version + 1);
-      setStatus('Saved'); setFailedNote(null); return result;
+      setStatus('Saved');
+      if(JSON.stringify(noteDrafts.current.get(item._id))===JSON.stringify(next))setDirtyNotes(current=>{const copy={...current};delete copy[item._id];return copy;});
+      setFailedNote(current=>current?._id===item._id?null:current);return result;
     } catch (err) { setSaveError(err.message); setStatus('Not saved'); setFailedNote(item); return null; }
   };
   const add = async (x = 35, y = 35) => {
@@ -45,12 +56,22 @@ export default function Pinboard() {
       setNewText(''); setComposing(false); setPlacing(false); setRefresh(v => v + 1); setStatus('Saved');
     } catch (err) { setSaveError(err.message); } finally { setSaving(false); }
   };
-  const remove = async (id) => { clearTimeout(timers.current.get(id)); try { await artifactApi.remove(id); refetch(); } catch (err) { setSaveError(err.message); } };
+  const remove = async (id) => {
+    if(removingIds.current.has(id))return;
+    removingIds.current.add(id);setRemoving(current=>({...current,[id]:true}));clearTimeout(timers.current.get(id));
+    try {
+      await writeArtifact.flush(id);await artifactApi.remove(id);
+      setDirtyNotes(current=>{const copy={...current};delete copy[id];return copy;});noteDrafts.current.delete(id);setFailedNote(current=>current?._id===id?null:current);setSaveError('');await refetch();
+    } catch(err){setSaveError(err.message);}
+    finally {removingIds.current.delete(id);setRemoving(current=>{const copy={...current};delete copy[id];return copy;});}
+  };
+  const notes=[...(data || []),...Object.values(dirtyNotes).filter(note=>!data?.some(item=>item._id===note._id))];
+  const layers=Object.fromEntries([...notes].sort((a,b)=>(positions[a._id]?.z ?? a.content.z ?? 0)-(positions[b._id]?.z ?? b.content.z ?? 0)).map((note,index)=>[note._id,index+1]));
   if (loading && !data) return <p>Loading pinboard…</p>;
   return <section className="pinboard">
     <header><h2>Pinboard</h2><button className="btn btn-ghost" aria-pressed={panMode} onClick={()=>setPanMode(!panMode)}>{panMode ? 'Pan mode on' : 'Pan board'}</button><button className="btn btn-ghost" onClick={() => {
-      const right = Math.max(500, ...(data || []).map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 30));
-      const bottom = Math.max(400, ...(data || []).map(note => (positions[note._id]?.y ?? note.content.y) + (sizes[note._id]?.height || note.content.height || 200) + 40));
+      const right = Math.max(500, ...notes.map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 30));
+      const bottom = Math.max(400, ...notes.map(note => (positions[note._id]?.y ?? note.content.y) + (sizes[note._id]?.height || note.content.height || 200) + 40));
       setZoom(Math.min(1.5, Math.max(0.1, Math.min(viewport.current.clientWidth / right, viewport.current.clientHeight / bottom)))); viewport.current.scrollTo(0, 0);
     }}>Fit notes</button><label>Zoom <input type="range" min="0.1" max="1.5" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label><button className="btn btn-primary" disabled={saving} onClick={() => { setComposing(true); setPlacing(false); }}>Add note</button></header>
     {composing && <form className="paper-card note-composer" onSubmit={event => { event.preventDefault(); setPlacing(true); }}>
@@ -62,6 +83,11 @@ export default function Pinboard() {
     </form>}
     <span role="status" className="metric-detail">{status}</span>
     {failedNote && <button className="btn btn-ghost" onClick={() => save(failedNote, noteDrafts.current.get(failedNote._id), true)}>Retry note save</button>}
+    {failedNote && <DraftRecovery artifact={failedNote} getContent={()=>noteDrafts.current.get(failedNote._id) || failedNote.content} onReload={async()=>{
+      const items=await refetch();const saved=items?.find(item=>item._id===failedNote._id);
+      if(!saved){setSaveError('This note could not be loaded. Download your edits before leaving.');return;}
+      try{writeArtifact.reset(saved);noteDrafts.current.set(saved._id,saved.content);setPositions(current=>({...current,[saved._id]:{x:saved.content.x,y:saved.content.y,z:saved.content.z}}));setSizes(current=>({...current,[saved._id]:{width:saved.content.width || 210,height:saved.content.height || 200}}));setDirtyNotes(current=>{const copy={...current};delete copy[saved._id];return copy;});setReloads(current=>({...current,[saved._id]:(current[saved._id] || 0)+1}));setFailedNote(null);setSaveError('');setStatus('Loaded saved version');setRefresh(v=>v+1);}catch(err){setSaveError(err.message);}
+    }} />}
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
     <div ref={viewport} className="pinboard-surface" style={{touchAction:panMode?'none':'auto',cursor:placing?'crosshair':panMode?'grab':'auto'}}
       onPointerDown={event=>{
@@ -82,7 +108,7 @@ export default function Pinboard() {
       if (!placing || saving || event.target.closest('article')) return;
       const rect = event.currentTarget.getBoundingClientRect();
       add(Math.max(0, (event.clientX - rect.left + event.currentTarget.scrollLeft) / zoom), Math.max(0, (event.clientY - rect.top + event.currentTarget.scrollTop) / zoom));
-    }}><div style={{ width: Math.max(2400, ...(data || []).map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 40)) * zoom, height: Math.max(1800, ...(data || []).map(note => (positions[note._id]?.y ?? note.content.y) + 300)) * zoom, position: 'relative' }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{data?.map((note) => <article key={note._id} onPointerDown={() => { const z = Date.now(); setPositions(current => ({ ...current, [note._id]: { ...(current[note._id] || note.content), z } })); save(note, { z }); }} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, width: sizes[note._id]?.width || note.content.width || 210, minHeight: sizes[note._id]?.height || note.content.height || 200, zIndex: positions[note._id]?.z ?? note.content.z ?? 1 }}>
+    }}><div style={{ width: Math.max(2400, ...notes.map(note => (positions[note._id]?.x ?? note.content.x) + (sizes[note._id]?.width || note.content.width || 210) + 40)) * zoom, height: Math.max(1800, ...notes.map(note => (positions[note._id]?.y ?? note.content.y) + 300)) * zoom, position: 'relative' }}><div style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{notes.map((note) => <article key={note._id} inert={Boolean(removing[note._id])} aria-busy={Boolean(removing[note._id])} onPointerDown={() => { const z = Date.now(); setPositions(current => ({ ...current, [note._id]: { ...(current[note._id] || note.content), z } })); save(note, { z }); }} style={{ left: positions[note._id]?.x ?? note.content.x, top: positions[note._id]?.y ?? note.content.y, background: note.content.color, width: sizes[note._id]?.width || note.content.width || 210, minHeight: sizes[note._id]?.height || note.content.height || 200, zIndex: layers[note._id] }}>
       <button style={{ touchAction: 'none' }} aria-label="Drag note" onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = { x: event.clientX, y: event.clientY, start: positions[note._id] || noteDrafts.current.get(note._id) || note.content };
@@ -98,9 +124,9 @@ export default function Pinboard() {
         setPositions((current) => ({ ...current, [note._id]: next })); save(note, { x: next.x, y: next.y, z: next.z });
       }}>●</button>
       <button aria-label="Remove note" onClick={() => remove(note._id)}>×</button>
-      <textarea style={{ gridColumn: '1 / -1' }} aria-label="Note" defaultValue={note.content.text} onChange={event => {
+      <textarea key={reloads[note._id] || 0} style={{ gridColumn: '1 / -1' }} aria-label="Note" defaultValue={note.content.text} onChange={event => {
         const next = { ...(noteDrafts.current.get(note._id) || note.content), ...positionPatch(note._id), text: event.target.value };
-        noteDrafts.current.set(note._id, next); setStatus('Unsaved changes'); clearTimeout(timers.current.get(note._id));
+        noteDrafts.current.set(note._id, next);setDirtyNotes(current=>({...current,[note._id]:note})); setStatus('Unsaved changes'); clearTimeout(timers.current.get(note._id));
         timers.current.set(note._id, setTimeout(() => save(note, next), 700));
       }} onBlur={event => { clearTimeout(timers.current.get(note._id)); save(note, { ...positionPatch(note._id), text: event.target.value }); }} />
       <select aria-label="Paper color" value={note.content.color} onChange={(event) => save(note, { ...positionPatch(note._id), color: event.target.value })}>
