@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { artifactApi } from '../../lib/api';
+import useArtifactWriter from '../../hooks/useArtifactWriter';
 
 const freshMap = (title) => ({ nodes: [{ id: crypto.randomUUID(), text: title, parent: null, x: 370, y: 90 }] });
 
 export default function MindMaps() {
+  const writeArtifact = useArtifactWriter();
   const drag = useRef(null);
   const [zoom, setZoom] = useState(1);
   const history = useRef({ past: [], future: [] });
@@ -23,7 +25,7 @@ export default function MindMaps() {
     setSaveError('');
     if (JSON.stringify(nodes) !== JSON.stringify(active.content.nodes)) { history.current.past.push(active.content.nodes); history.current.future = []; }
     try {
-      await artifactApi.update(active._id, { title: active.title, content: { ...active.content, nodes }, revision: active.revision });
+      await writeArtifact(active, { content: { ...active.content, nodes } });
       await refetch();
     } catch (err) { setSaveError(err.message); }
   };
@@ -59,7 +61,7 @@ export default function MindMaps() {
       <button className="btn btn-ghost" onClick={() => { const previous = history.current.past.pop(); if (previous) { const past = [...history.current.past]; history.current.future.push(draftNodes); const future = [...history.current.future]; setDraftNodes(previous); save(previous).then(() => { history.current = { past, future }; }); } }}>Undo</button>
       <button className="btn btn-ghost" onClick={() => { const next = history.current.future.pop(); if (next) { const future = [...history.current.future]; setDraftNodes(next); save(next).then(() => { history.current.future = future; }); } }}>Redo</button>
       <button className="btn btn-ghost" onClick={() => { const nodes = draftNodes.map((node, i) => ({ ...node, x: i === 0 ? 370 : 80 + (i % 4) * 250, y: i === 0 ? 90 : 230 + Math.floor(i / 4) * 150 })); setDraftNodes(nodes); save(nodes); }}>Arrange</button>
-      <button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename map', active.title); if (title?.trim()) { try { await artifactApi.update(active._id, { title, content: { nodes: draftNodes }, revision: active.revision }); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Rename</button>
+      <button className="btn btn-ghost" onClick={async () => { const title = window.prompt('Rename map', active.title); if (title?.trim()) { try { await writeArtifact(active, { title, content: { nodes: draftNodes } }); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Rename</button>
       <button className="btn btn-ghost" onClick={async () => { if (window.confirm('Delete this map?')) { try { await artifactApi.remove(active._id); setSelected(''); await refetch(); } catch (err) { setSaveError(err.message); } } }}>Delete map</button>
       <label>Zoom <input type="range" min="0.3" max="1.5" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label></>}
     </div>

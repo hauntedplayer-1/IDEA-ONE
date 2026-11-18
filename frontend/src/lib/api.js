@@ -83,7 +83,7 @@ export const metricsApi = {
 const aiAxios = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
   headers: { "Content-Type": "application/json" },
-  timeout: 90_000,   // 90 s — generous for multi-modal PDF analysis
+  timeout: 180_000,   // 90 s — generous for multi-modal PDF analysis
 });
 aiAxios.interceptors.request.use(addAuthHeader);
 aiAxios.interceptors.response.use(

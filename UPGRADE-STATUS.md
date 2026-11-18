@@ -25,6 +25,10 @@ Frontend lint and production build; backend syntax checks; focused validation ch
 
 The full original nine-phase plan is not yet complete. Live two-account persistence and real Gemini generation require acceptance checks against the deployed service. Generated formula/page accuracy has not been verified against a known PDF.
 
-Advanced canvas behavior (collapse/expand, fit-to-content, dedicated panning, sibling shortcuts), persistent document storage/page extraction, two-stage formula extraction, generation repair attempts, and configurable per-account generation allowances remain follow-up work. The current request router uses explicit buttons and creation phrase detection rather than Gemini tool calling. PDFs are sent inline to Gemini; no claim of exhaustive document coverage is made.
+Advanced canvas behavior (collapse/expand, fit-to-content, dedicated panning, sibling shortcuts), persistent document storage/page extraction, configurable per-account generation allowances remain follow-up work. The current request router uses explicit buttons and creation phrase detection rather than Gemini tool calling. PDFs are sent inline to Gemini; no claim of exhaustive document coverage is made.
 
 Keep source content independent of visual styling for the later minimalist redesign.
+
+## Subsequent review fixes
+
+Serialized local artifact saves to prevent same-revision write races; note partial updates retain current text. Card deletion is restricted to edit mode, new decks reset review state, and an explicit save control is available. PDF formula generation now extracts source equations before building cards, shows model-reported source coverage, and retries malformed generation JSON once. Live source accuracy remains unverified. Luna changes were not present on origin/main at review time; their branch or folder is still needed for attribution and review.
