@@ -9,7 +9,7 @@
  *   app.use(errorHandler);
  */
 const errorHandler = (err, req, res, next) => {
-  let statusCode = res.statusCode !== 200 ? res.statusCode : 500;
+  let statusCode = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599 ? err.status : res.statusCode !== 200 ? res.statusCode : 500;
   let message = err.message || "Internal Server Error";
 
   if (err.name === "ValidationError") {

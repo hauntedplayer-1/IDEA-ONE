@@ -93,6 +93,13 @@ aiAxios.interceptors.response.use(
   (err) => Promise.reject(new Error(err.response?.data?.message || err.message || "AI request failed"))
 );
 
+const sourcePayload = (source) => source?.documentId ? {documentId:source.documentId,pages:source.pages || ''} : {fileData:source};
+export const documentApi = {
+  upload: (name, fileData) => aiAxios.post('/study/documents', {name, ...fileData}),
+  list: () => api.get('/study/documents'),
+  open: (id) => aiAxios.get(`/study/documents/${id}/content`, {responseType:'blob'}),
+  remove: (id) => api.delete(`/study/documents/${id}`),
+};
 export const aiApi = {
   /** Check if GEMINI_API_KEY is configured server-side */
   status: ()                  => aiAxios.get("/study/ai/status"),
@@ -104,7 +111,7 @@ export const aiApi = {
    * @param {{ mimeType, data }|null} fileData — base64 file payload
    */
   chat: (message, history = [], fileData = null) =>
-    aiAxios.post("/study/ai/chat", { message, history, fileData }),
+    aiAxios.post("/study/ai/chat", { message, history, ...sourcePayload(fileData) }),
 
   /**
    * Trigger a pre-built study action.
@@ -113,9 +120,9 @@ export const aiApi = {
    * @param {{ mimeType, data }|null} fileData
    */
   quickAction: (action, context, fileData = null) =>
-    aiAxios.post("/study/ai/quick", { action, context, fileData }),
+    aiAxios.post("/study/ai/quick", { action, context, ...sourcePayload(fileData) }),
   generateArtifact: (kind, prompt, fileData, requestId) =>
-    aiAxios.post("/study/ai/generate", { kind, prompt, fileData, requestId }),
+    aiAxios.post("/study/ai/generate", { kind, prompt, ...sourcePayload(fileData), requestId }),
 };
 
 export default api;

@@ -22,9 +22,9 @@ These checks do not establish live two-account isolation, real provider accuracy
 
 ## Still incomplete
 
-- Server-managed documents/provider file IDs, selected-page requests, document expiration, unreadable/scanned-page detection, bounded long-document processing, and independently verified page coverage.
+- Independently verified text/OCR coverage and automatic long-document batching. Current uploads have managed IDs and 24-hour app expiry; requests select at most 12 physical pages. Unreadable-page detection is model-reported rather than independent OCR.
 - Gemini tool-based request routing; current routing uses explicit buttons and creation phrase detection.
-- Configurable persistent per-account generation allowances and complete provider/save failure distinctions.
+- Broader live acceptance checks for provider/save failure distinctions. Daily request-attempt allowances are now persistent and configurable.
 - Kanban column drag-and-drop (current task movement uses a destination selector).
 - Full live acceptance checks: two accounts, real PDF formula accuracy, provider failures/limits, sign-out during requests, and mobile interaction workflows.
 - Further minimalist design polish and automated interaction coverage. Pinboard currently uses scroll navigation rather than dedicated canvas panning.
@@ -34,3 +34,13 @@ The original nine-phase plan remains in progress.
 ## Deployment
 
 Use the existing Vercel frontend and Render backend settings, including VITE_API_URL, Supabase variables, MONGO_URI, and GEMINI_API_KEY. Layout helpers are included inside each deployment root; a parity check keeps their results identical. No database deletion or migration is run. New artifact collections/indexes are managed by Mongoose.
+
+## Managed document release
+
+PDF Space now stores account-owned uploads in MongoDB, validates PDF/image types and the 15 MB limit, exposes only metadata, supports reopening/deleting recent uploads, and checks expiry on every read. Up to five active uploads are allowed. App access expires after 24 hours; provider copies follow Gemini retention and are not guaranteed to disappear immediately when the app record is deleted.
+
+Physical page ranges (for example 1-4,7) are validated server-side. At most 12 pages are copied into a PDF subset per request, uploaded using the Gemini Files API, and cached by selection. The original-to-subset page mapping is supplied to Gemini. This bounds processing but does not yet automatically split a long chapter into many generation requests. Stored decks distinguish submitted pages from model-reported processed/unreadable pages.
+
+ARIA_DAILY_REQUEST_LIMIT defaults to 20 request attempts per account per UTC day. Formula requests may make multiple provider calls. Saved generation retries reuse their result; a persistent pending lock prevents simultaneous duplicate generation. Missing/expired sources, budget exhaustion, unreadable extraction, and save failures have specific messages.
+
+Six backend fixture checks pass for PDF parsing/subsets, ranges, ownership query filtering, cache reuse, conditional budget increments, saved retries, and pending locks. These use mocked database/provider operations; live MongoDB concurrency and Gemini output accuracy still need acceptance checks.

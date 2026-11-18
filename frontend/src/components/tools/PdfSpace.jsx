@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { aiApi } from '../../lib/api';
+import { aiApi, documentApi } from '../../lib/api';
+import { useApi } from '../../hooks/useApi';
 import Icon from '../layout/Icon';
 import { Btn, Card, Field, Textarea } from './ui';
 
@@ -36,7 +37,7 @@ function readFile(file) {
   });
 }
 
-function DocumentPanel({ documentFile, error, onLoad, onClear }) {
+function DocumentPanel({ documentFile, error, onLoad, onClear, uploads, onReopen, onRemoveUpload }) {
   const [dragging, setDragging] = useState(false);
   const input = useRef(null);
   const choose = () => input.current?.click();
@@ -86,6 +87,7 @@ function DocumentPanel({ documentFile, error, onLoad, onClear }) {
           <small>PDF, PNG, JPEG, WebP, GIF · up to {MAX_FILE_MB} MB</small>
         </div>
       )}
+      {uploads?.length > 0 && <details className="document-library"><summary>Recent uploads · available for 24 hours</summary>{uploads.map(upload => <div key={upload.id}><span>{upload.name} · {upload.pageCount} page(s)</span><Btn variant="ghost" onClick={() => onReopen(upload)}>Open</Btn><Btn variant="ghost" onClick={() => onRemoveUpload(upload.id)}>Delete</Btn></div>)}</details>}
       {error && <p className="error-text pdf-error" role="alert">{error}</p>}
     </Card>
   );
@@ -114,6 +116,9 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
   const requestPending = useRef(false);
   const retryRequest = useRef(null);
   const [sourceMode, setSourceMode] = useState('document');
+  const [pageSelection, setPageSelection] = useState(null);
+  const pageRange = pageSelection && documentFile && pageSelection.id === documentFile.id ? pageSelection.range : '';
+  const setPageRange = (range) => setPageSelection({id:documentFile?.id,range});
   const [canRetry, setCanRetry] = useState(false);
 
   useEffect(() => {
@@ -124,8 +129,8 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
     const text = retry?.text || (action ? action.label : input.trim());
     if (!text || !apiReady || requestPending.current) return;
     requestPending.current = true;
-    const fileData = retry ? retry.fileData : attachedId === documentFile?.id ? documentFile?.data : null;
-    const generationFile = retry ? retry.generationFile : sourceMode === 'document' ? documentFile?.data : null;
+    const fileData = retry ? retry.fileData : attachedId === documentFile?.id && documentFile?.data ? {...documentFile.data, pages:pageRange} : null;
+    const generationFile = retry ? retry.generationFile : sourceMode === 'document' && documentFile?.data ? {...documentFile.data,pages:pageRange} : null;
     const requestId = retry?.requestId || crypto.randomUUID();
     const history = retry?.history || messages.map(({ role, text }) => ({ role, text }));
     retryRequest.current = { action, text, fileData, generationFile, history, requestId };
@@ -179,6 +184,7 @@ function ChatPanel({ documentFile, apiReady, attachedId, setAttachedId, onNaviga
       </div>
       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
         {documentFile?.data && <label className="attachment-control">Generate from <select aria-label="Generation source" value={sourceMode} onChange={event => setSourceMode(event.target.value)}><option value="document">Current document</option><option value="topic">Topic only</option></select></label>}
+        {documentFile?.data?.mimeType === 'application/pdf' && <label className="attachment-control">PDF pages<input aria-label="PDF pages" placeholder="e.g. 1-4, 7 (max 12)" value={pageRange} onChange={event => setPageRange(event.target.value)} /><span>{documentFile.data.pageCount} total · original page numbers</span></label>}
         <div className="chat-shortcuts" aria-label="Study shortcuts">
           {QUICK_ACTIONS.map((action) => (
             <Btn key={action.id} variant="ghost" disabled={loading || !apiReady} onClick={() => send(action)}>{action.label}</Btn>
@@ -215,6 +221,7 @@ export default function PdfSpace({ onNavigate }) {
   const [fileError, setFileError] = useState('');
   const [apiReady, setApiReady] = useState(false);
   const [attachedId, setAttachedId] = useState(null);
+  const {data: uploads, refetch: refreshUploads} = useApi(documentApi.list);
   const generation = useRef(0);
   const url = documentFile?.url;
 
@@ -244,12 +251,16 @@ export default function PdfSpace({ onNavigate }) {
     setAttachedId(null);
 
     try {
-      const data = await readFile(file);
-      if (generation.current !== id) return;
+      const encoded = await readFile(file);
+      const response = await documentApi.upload(file.name, encoded);
+      const meta = response.data.data;
+      const data = {documentId:meta.id,mimeType:meta.mimeType,pageCount:meta.pageCount};
+      if (generation.current !== id) { documentApi.remove(meta.id).catch(() => {}); return; }
+      refreshUploads();
       setDocumentFile((current) => ({ ...current, data }));
       setAttachedId(id);
-    } catch {
-      if (generation.current === id) setFileError('The file could not be prepared for Aria.');
+    } catch (err) {
+      if (generation.current === id) setFileError(err.message || 'The file could not be prepared for Aria.');
     }
   };
 
@@ -260,9 +271,23 @@ export default function PdfSpace({ onNavigate }) {
     setFileError('');
   };
 
+  const reopen = async (upload) => {
+    const id = ++generation.current; setFileError('');
+    try {
+      const response = await documentApi.open(upload.id);
+      if (generation.current !== id) return;
+      const file = new File([response.data],upload.name,{type:upload.mimeType});
+      setDocumentFile({id,file,url:URL.createObjectURL(file),data:{documentId:upload.id,mimeType:upload.mimeType,pageCount:upload.pageCount}}); setAttachedId(id);
+    } catch(err) { setFileError(err.message); }
+  };
+  const removeUpload = async (id) => {
+    try { await documentApi.remove(id); if(documentFile?.data?.documentId === id) clear(); refreshUploads(); }
+    catch(err) { setFileError(err.message); }
+  };
+
   return (
     <div className="pdf-grid">
-      <DocumentPanel documentFile={documentFile} error={fileError} onLoad={load} onClear={clear} />
+      <DocumentPanel documentFile={documentFile} error={fileError} onLoad={load} onClear={clear} uploads={uploads} onReopen={reopen} onRemoveUpload={removeUpload} />
       <ChatPanel documentFile={documentFile} apiReady={apiReady} attachedId={attachedId} setAttachedId={setAttachedId} onNavigate={onNavigate} />
     </div>
   );

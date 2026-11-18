@@ -11,6 +11,7 @@ const aiRoutes         = require("./ai");           // ✅ Active Learning AI
 router.use("/kanban",     kanbanRoutes);
 router.use("/timeblocks", timeblocksRoutes);
 router.use("/artifacts", artifactsRoutes);
+router.use("/documents", require("./documents"));
 router.use("/diary",      diaryRoutes);
 router.use("/ai",         aiRoutes);               // POST /chat  POST /quick  GET /status
 

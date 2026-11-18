@@ -60,6 +60,8 @@ export default function Flashcards({ artifactId } = {}) {
     </div>
     {(error || saveError) && <p className="error-text" role="alert">{error || saveError}</p>}
     {deck && editing && <button className="btn btn-ghost" onClick={saveCard}>Save deck</button>}
+    {deck?.content?.source?.pages && <p className="metric-detail">Submitted PDF pages: {deck.content.source.pages.join(', ')}. Page readings and formulas still need source review.</p>}
+    {deck?.content?.source?.reportedUnreadablePages?.length > 0 && <p className="card-review-flag">Aria reported unreadable pages: {deck.content.source.reportedUnreadablePages.join(', ')}. This deck may be incomplete.</p>}
     {deck?.content?.sourceCoverage && <p className="metric-detail">Source coverage: {deck.content.sourceCoverage}</p>}
     {card ? <div className="flashcard-wrap">
       <article className="flashcard" onClick={() => { if (!editing) setShowAnswer((value) => !value); }} role="button" tabIndex={0} onKeyDown={(event) => { if (editing || event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowAnswer((value) => !value); } if (event.key === 'ArrowRight') { setIndex(Math.min(index + 1, draftCards.length - 1)); setShowAnswer(false); } if (event.key === 'ArrowLeft') { setIndex(Math.max(0, index - 1)); setShowAnswer(false); } }}>

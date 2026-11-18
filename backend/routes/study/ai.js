@@ -10,8 +10,9 @@ const WINDOW_MS  = 60_000;  // 1 minute
 const MAX_REQ    = 30;       // max 30 requests per minute per IP
 
 function devRateLimit(req, res, next) {
-  const ip  = req.ip || "unknown";
+  const ip  = req.user?.uid || req.ip || "unknown";
   const now = Date.now();
+  for (const [key, value] of requestLog) if (value.resetAt < now) requestLog.delete(key);
   const log = requestLog.get(ip) || { count: 0, resetAt: now + WINDOW_MS };
 
   if (now > log.resetAt) { log.count = 0; log.resetAt = now + WINDOW_MS; }
@@ -45,6 +46,7 @@ router.get("/status", (req, res) => {
     success: true,
     configured,
     model: "gemini-2.5-flash",
+    dailyRequestLimit: require("../../lib/aiBudget").dailyLimit(),
     message: configured
       ? "ARIA is ready 🤖"
       : "GEMINI_API_KEY not set — add it to backend/.env",

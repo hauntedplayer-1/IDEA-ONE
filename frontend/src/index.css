@@ -450,3 +450,9 @@ textarea.field { resize: vertical; }
 .pinboard-surface article textarea { color: #27211b; background: transparent; width: 100%; resize: none; }
 .pinboard-surface article select { background: #fff7de; color: #27211b; border-radius: 4px; font-size: .75rem; max-width: 100%; }
 .note-size { color: #27211b; font-size: .7rem; grid-column: 1 / -1; }
+
+.document-library { padding: .75rem; border: 1px solid var(--line); border-radius: 10px; }
+.document-library > div { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.document-library span { flex: 1 1 180px; overflow-wrap: anywhere; }
+.attachment-control input:not([type=checkbox]) { padding: .4rem; width: 180px; background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); border-radius: 8px; }
+.attachment-control select { background: var(--surface); color: var(--ink); max-width: 100%; }
